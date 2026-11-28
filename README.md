@@ -2,7 +2,7 @@
 
 **Your memories, together.** A local photo and video gallery for Linux, Windows and macOS.
 
-[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.3.0-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.3.0-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
+[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.3.1-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.3.1-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
 
 ![GallerySplat album artwork](docs/gallerysplat-cover.png)
 
@@ -26,7 +26,7 @@
 
 ## People, years and folders
 
-Organize primarily with **People**, **Year** and **custom tags**. Add or remove tags from one memory or a selection using the tag controls and removable tag chips. Browse the corresponding collections in the sidebar. A memory can have several People/custom tags and one Year tag; removing a Year leaves it unassigned. Tag changes leave files in place.
+Organize primarily with **People**, **Year** and **custom tags**. Add or remove tags from one memory or a selection using the tag controls and removable tag chips. Browse the corresponding collections in the sidebar. In **People to classify**, the tag type defaults to **People**: enter a name and choose **Confirm people**. Those memories leave the queue immediately. Elsewhere, **Automatic** recognizes locally known people and four-digit years; other text becomes a custom tag. Choose People explicitly for a new name. Custom tags describe events/albums and do not confirm a person. A memory can have several People/custom tags and one Year tag; removing a Year leaves it unassigned. Tag changes leave files in place.
 
 **Advanced file storage → Move files to a folder** changes its location on disk beneath the managed library. Destination folders can have any supported name and do not have to begin with a year. Classifying people does not move files. Standalone slideshow galleries are curated selections with a title and album type; exporting them also leaves library files in place.
 

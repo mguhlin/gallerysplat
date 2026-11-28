@@ -64,3 +64,62 @@ func TestTagsOrganizeWithoutMovingFiles(t *testing.T) {
 		t.Fatal("failed bulk tag change was partial", i)
 	}
 }
+
+func TestAutomaticPeopleTagsLeaveClassificationQueue(t *testing.T) {
+	l := openTest(t)
+	src := t.TempDir()
+	photo(t, src, "2020/photo.jpg", color.RGBA{R: 160, A: 255})
+	ctx := context.Background()
+	if _, e := l.Import(ctx, src, nil); e != nil {
+		t.Fatal(e)
+	}
+	if e := l.SetNameHints([]string{"Example Person"}); e != nil {
+		t.Fatal(e)
+	}
+	p, _ := l.List(Filter{})
+	id := p.Items[0].ID
+	path := p.Items[0].Path
+	// Reproduce a person name accidentally stored as a custom tag.
+	if e := l.ChangeTags(ctx, TagChange{IDs: []string{id}, Kind: "tag", Tags: []string{"Example Person", "Holiday"}}); e != nil {
+		t.Fatal(e)
+	}
+	queue, _ := l.List(Filter{Review: "unclassified"})
+	if queue.Total != 1 {
+		t.Fatal("custom tags do not confirm a person")
+	}
+	if e := l.ChangeTags(ctx, TagChange{IDs: []string{id}, Kind: "auto", Tags: []string{"example person", "2022", "Work"}}); e != nil {
+		t.Fatal(e)
+	}
+	i, e := l.Get(id)
+	if e != nil || len(i.People) != 1 || i.People[0] != "Example Person" || i.Year != 2022 || i.Path != path {
+		t.Fatal(i, e)
+	}
+	if len(i.Labels) != 2 || i.Labels[0] != "Holiday" || i.Labels[1] != "Work" {
+		t.Fatal("lost unrelated tags or retained the duplicate custom name", i.Labels)
+	}
+	queue, e = l.List(Filter{Review: "unclassified"})
+	if e != nil || queue.Total != 0 {
+		t.Fatal("person still in review queue", queue, e)
+	}
+	stats, e := l.Stats()
+	if e != nil || stats.Review != 0 || stats.People["Example Person"] != 1 || stats.Labels["Example Person"] != 0 {
+		t.Fatal(stats, e)
+	}
+	// Explicit custom selection remains possible; automatic routing is not a
+	// guess that every string is a person's name.
+	if e = l.ChangeTags(ctx, TagChange{IDs: []string{id}, Kind: "tag", Tags: []string{"Example Person"}}); e != nil {
+		t.Fatal(e)
+	}
+	i, _ = l.Get(id)
+	if len(i.Labels) != 3 {
+		t.Fatal("explicit custom tag was not retained")
+	}
+	before := i
+	if e = l.ChangeTags(ctx, TagChange{IDs: []string{id}, Kind: "auto", Tags: []string{"2023", "2024"}}); e == nil {
+		t.Fatal("ambiguous year tags accepted")
+	}
+	i, _ = l.Get(id)
+	if i.Year != before.Year {
+		t.Fatal("invalid request changed year")
+	}
+}

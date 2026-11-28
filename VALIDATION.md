@@ -1,7 +1,8 @@
-# GallerySplat 0.3.0-preview validation
+# GallerySplat 0.3.1-preview validation
 
-This release adds photo-copy editing, optional local subject cutouts, video trim/cut/split and offline slideshow-gallery exports with user timing. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
+This release fixes the distinction between person-name tags and custom tags in the people-classification queue. The queue defaults to People; automatic tags elsewhere recognize locally known names and valid years. Explicit custom tags remain available. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
 
+- PASS: automatic tag routing confirms locally known names, moves an older matching custom name into People, preserves unrelated tags and file paths, updates classification counts, and rejects multiple year tags without partial writes.
 - PASS: frontend tag/selection journeys cover whole-image and keyboard selection, View/next/close preserving selections, People/custom/Year tag add/remove, and immediate collection/count refresh.
 - PASS: typed tag add/remove preserves other tags and file paths, supports unassigned years and tag browsing/counts, persists manual people removal across imports, and rolls back invalid bulk changes.
 - PASS: person membership/counts honor confirmed people over filename hints, including older stored hints and repeat imports; explicitly assigned multiple people remain.

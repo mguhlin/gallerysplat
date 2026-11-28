@@ -78,7 +78,7 @@ func ExportApp(executable, destination, goos, arch string) error {
 		return e
 	}
 	if goos == "darwin" {
-		plist := `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleName</key><string>GallerySplat</string><key>CFBundleIdentifier</key><string>org.gallerysplat.desktop</string><key>CFBundleExecutable</key><string>GallerySplat</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>0.3.0</string><key>CFBundleVersion</key><string>0.3.0</string><key>LSMinimumSystemVersion</key><string>12.0</string><key>NSHighResolutionCapable</key><true/><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>`
+		plist := `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleName</key><string>GallerySplat</string><key>CFBundleIdentifier</key><string>org.gallerysplat.desktop</string><key>CFBundleExecutable</key><string>GallerySplat</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>0.3.1</string><key>CFBundleVersion</key><string>0.3.1</string><key>LSMinimumSystemVersion</key><string>12.0</string><key>NSHighResolutionCapable</key><true/><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>`
 		if e = add("GallerySplat.app/Contents/Info.plist", 0644, strings.NewReader(plist)); e != nil {
 			return e
 		}
@@ -90,7 +90,7 @@ func ExportApp(executable, destination, goos, arch string) error {
 	if e = add("THIRD-PARTY-NOTICES.txt", 0644, strings.NewReader(string(notices))); e != nil {
 		return e
 	}
-	instructions := `GallerySplat 0.3.0 portable preview
+	instructions := `GallerySplat 0.3.1 portable preview
 
 Keep this entire folder in a location your user can write to.
 Open GallerySplat, choose Settings & import and select your own media folder.
