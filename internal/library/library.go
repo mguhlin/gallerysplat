@@ -30,6 +30,7 @@ type Library struct {
 	faceMu     sync.Mutex
 	faceDB     *sql.DB
 	faceEditMu sync.Mutex
+	contentMu  sync.RWMutex
 }
 type Item struct {
 	ID         string   `json:"id"`
@@ -145,7 +146,13 @@ func Open(dir string) (*Library, error) {
 	}
 	if err = lockWriter(l.writer); err == nil {
 		defer unlockWriter(l.writer)
-		if err = l.recoverMoves(); err != nil {
+		if err = l.ensureDeletions(); err == nil {
+			err = l.recoverDeletions()
+		}
+		if err == nil {
+			err = l.recoverMoves()
+		}
+		if err != nil {
 			l.Close()
 			return nil, err
 		}
@@ -350,6 +357,9 @@ func (l *Library) UpdateContext(ctx context.Context, u Update) error {
 		return errors.New("another GallerySplat operation is writing this library")
 	}
 	defer unlockWriter(l.writer)
+	if e := l.checkPendingDeletions(); e != nil {
+		return e
+	}
 	if len(u.IDs) < 1 || len(u.IDs) > 500 {
 		return errors.New("select 1 to 500 items")
 	}
@@ -510,6 +520,9 @@ func (l *Library) Move(ctx context.Context, id, folder string) error {
 		return errors.New("another GallerySplat operation is writing this library")
 	}
 	defer unlockWriter(l.writer)
+	if e := l.checkPendingDeletions(); e != nil {
+		return e
+	}
 	album, e := SafeFolder(folder)
 	if e != nil {
 		return e

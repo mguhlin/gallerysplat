@@ -172,6 +172,9 @@ func (l *Library) Import(ctx context.Context, source string, report func(Progres
 		return Progress{}, errors.New("another GallerySplat operation is writing this library")
 	}
 	defer unlockWriter(l.writer)
+	if e := l.checkPendingDeletions(); e != nil {
+		return Progress{}, e
+	}
 	p := Progress{Running: true, Message: "Scanning folders"}
 	suggestPeople := peopleMatcher(l.NameHints())
 	ctx, cancel := context.WithCancel(ctx)

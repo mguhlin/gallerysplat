@@ -1,9 +1,11 @@
-# GallerySplat 0.2.1-preview validation
+# GallerySplat 0.2.2-preview validation
 
-This release adds the loading cover, bounded album sampler and optional local face grouping. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
+This release adds permanent deletion from the viewer and selected-item bulk deletion. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
 
+- PASS: deletion tests cover source and survivor preservation, photo/video files and derived assets, face-record cleanup, invalid or duplicate IDs, bounds, cancellation, writer locks, corrupt paths, symlink rejection and restart recovery. HTTP checks reject unconfirmed, forged and active-job deletion requests.
 - PASS: Go race tests for library/desktop and purego vet. Synthetic checks cover bounded/stable/diverse album selection, cancellation, face result/vector/crop bounds, transactional rollback, explicit naming, preservation of existing labels, new-match confirmation, splitting and clearing derived analysis without losing confirmed labels.
 - PASS: installed pinned YuNet/SFace worker detected a public OpenCV test portrait, saved derived groups and resumed without duplicate faces. This is inference integration evidence, not an accuracy benchmark on the family collection.
+- PASS: deletion frontend journeys cover viewer/video deletion, player cleanup, bulk count and deletion, cancellation and Escape, focus on Cancel, empty-state persistence, and narrow enlarged-text confirmation. No frontend console errors were observed.
 - PASS: real frontend workflows for the loading cover and inert application shell, thumbnail-first startup, no eager full-library item request, three responsive preview rows (24 maximum), album coverage, stable lightweight polling, selection-safe periodic refresh, full 60-item paging and searches.
 - PASS: synthetic face UI scan/review/naming, incorrect-match split, analysis clear, confirmed-label retention and 700px layout. Existing synthetic import/classification/move/bulk/video/playback-cleanup/settings/literal-search journeys pass.
 - PASS: native Linux rendering in an isolated X11/DBus session, opening a synthetic adjacent library from another working directory. Cover/preview and face UI were visually inspected in real frontend screenshots. Native assistive-technology walkthrough remains NOT_RUN.

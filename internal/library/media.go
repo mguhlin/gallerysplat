@@ -22,6 +22,11 @@ var thumbLocks [32]sync.Mutex
 var thumbnailSlots = make(chan struct{}, 2)
 
 func (l *Library) Thumbnail(ctx context.Context, id string) (string, error) {
+	l.contentMu.RLock()
+	defer l.contentMu.RUnlock()
+	return l.thumbnail(ctx, id)
+}
+func (l *Library) thumbnail(ctx context.Context, id string) (string, error) {
 	i, e := l.Get(id)
 	if e != nil {
 		return "", e
@@ -91,6 +96,13 @@ func (l *Library) Thumbnail(ctx context.Context, id string) (string, error) {
 	return dst, nil
 }
 func (l *Library) Media(w http.ResponseWriter, r *http.Request, id, variant string) {
+	l.contentMu.RLock()
+	locked := true
+	defer func() {
+		if locked {
+			l.contentMu.RUnlock()
+		}
+	}()
 	i, e := l.Get(id)
 	if e != nil {
 		http.NotFound(w, r)
@@ -99,7 +111,7 @@ func (l *Library) Media(w http.ResponseWriter, r *http.Request, id, variant stri
 	p := i.Path
 	switch variant {
 	case "thumb":
-		p, e = l.Thumbnail(r.Context(), id)
+		p, e = l.thumbnail(r.Context(), id)
 	case "preview":
 		p = filepath.Join("previews", id+".mp4")
 		if _, e = l.Root.Stat(p); e != nil {
@@ -121,19 +133,26 @@ func (l *Library) Media(w http.ResponseWriter, r *http.Request, id, variant stri
 		return
 	}
 	defer f.Close()
+	l.contentMu.RUnlock()
+	locked = false
 	s, e := f.Stat()
 	if e != nil || !s.Mode().IsRegular() {
 		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Header().Set("Cache-Control", "no-store")
 	if strings.HasSuffix(p, ".jpg") {
 		w.Header().Set("Content-Type", "image/jpeg")
 	}
 	http.ServeContent(w, r, filepath.Base(p), s.ModTime(), f)
 }
 func (l *Library) MakePreview(ctx context.Context, id string) error {
+	l.contentMu.RLock()
+	defer l.contentMu.RUnlock()
+	if e := l.checkPendingDeletions(); e != nil {
+		return e
+	}
 	i, e := l.Get(id)
 	if e != nil {
 		return e

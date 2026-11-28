@@ -366,6 +366,9 @@ func (l *Library) AnalyzeFaces(ctx context.Context, report func(Progress)) error
 		return errors.New("another GallerySplat face analysis is running")
 	}
 	defer unlockWriter(lock)
+	if e = l.checkPendingDeletions(); e != nil {
+		return e
+	}
 	worker, e := startFaceWorker(ctx)
 	if e != nil {
 		return e

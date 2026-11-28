@@ -1,26 +1,26 @@
 [
   {
     "artifact": "GallerySplat-darwin-amd64.zip",
-    "version": "0.2.1-preview",
-    "sha256": "c89404eec32f7e2e1c0d16ec7c2727eb4badd8b23d2f7a5d495ef033d7ba1aec",
+    "version": "0.2.2-preview",
+    "sha256": "091551483db9fb093c5306053355c9b2ea1abd28d4696577ba009988b95b739b",
     "data": "empty"
   },
   {
     "artifact": "GallerySplat-darwin-arm64.zip",
-    "version": "0.2.1-preview",
-    "sha256": "48d95e2a817e32227b6e9eae545c4be1fc96cc21fb536aa95e2f1fd6d80ea5b9",
+    "version": "0.2.2-preview",
+    "sha256": "1e14ef7743c274da440759ad6cc8ee9a899fe92375447486a2c934aa38db2366",
     "data": "empty"
   },
   {
     "artifact": "GallerySplat-linux-amd64.zip",
-    "version": "0.2.1-preview",
-    "sha256": "b5b9c817ecc8af38c9a24fde3122bb69a434ab8aeb7938bed4b2ead95956bd3d",
+    "version": "0.2.2-preview",
+    "sha256": "4637b137ba707ec395f2142cc7cfb279deade486323b3e46a7568807cb272aa5",
     "data": "empty"
   },
   {
     "artifact": "GallerySplat-windows-amd64.zip",
-    "version": "0.2.1-preview",
-    "sha256": "4b2a16fca1cd3f0e00fb3827b013dc3a9fc8490aef03e2e4e14b69ad60a141ed",
+    "version": "0.2.2-preview",
+    "sha256": "d23b1645c41a6234dcebf90f5417b2edf7e670bd094f330601cca1b9637b240d",
     "data": "empty"
   }
 ]

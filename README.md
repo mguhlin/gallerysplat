@@ -2,7 +2,7 @@
 
 **Your memories, together.** A local photo and video gallery for Linux, Windows and macOS.
 
-[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.2.1-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.2.1-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
+[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.2.2-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.2.2-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
 
 ![GallerySplat album artwork](docs/gallerysplat-cover.png)
 
@@ -15,6 +15,7 @@
 - **Use your own name hints.** Save names locally in Settings to suggest people from filenames and folder names. Confirmed people can also provide hints.
 - **Classify several items together.** Select a page or individual memories, add people and labels, confirm suggestions and correct estimated years.
 - **Move media into albums.** GallerySplat handles moving its managed copies. Import-source files stay where they are.
+- **Delete unwanted media.** Delete the photo or video you are viewing, or select multiple memories and delete them together. Confirmation permanently removes the managed files, thumbnails, previews and face records from the library and disk. Import-source originals stay intact.
 - **Watch and listen locally.** Play supported videos in the app. Optional installed FFmpeg provides additional thumbnails and compatible video previews.
 - **Keep a portable library.** The app and its adjacent `data/` folder can travel together. An imported library works independently of its original source folder.
 - **Export the app alone.** Create a portable ZIP with an empty data folder from Settings.
@@ -27,6 +28,12 @@
 4. Browse years, people or the album preview. Select a memory to edit its details, or open it to view the photo or video.
 
 When you add media to your source folder, run **Scan & import** again. New unique files are copied to `data/media/`; unchanged files are skipped. Existing people, labels and corrections are preserved. You can also choose another source folder to add more media to the same gallery.
+
+## Delete media
+
+In the viewer, choose **Delete from disk…**. For bulk deletion, select memories in the grid and choose **Delete selected…**. Review the confirmation, then choose **Delete permanently**. This removes the managed copies from every album and disk, including their viewing assets and face-analysis records. There is no undo or trash copy.
+
+Finish or stop active library jobs before deleting; face analysis can be resumed afterward. Import-source files and external backups remain. Scanning those sources again can re-import deleted files. If cleanup is interrupted, reopen the library to finish it.
 
 ## People and face groups
 

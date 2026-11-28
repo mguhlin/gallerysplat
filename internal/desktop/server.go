@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"gallerysplat/internal/library"
 	"io"
 	"io/fs"
@@ -100,6 +101,37 @@ func (s *Server) work(fn func(context.Context) error) error {
 		cancel()
 	}()
 	return nil
+}
+
+func (s *Server) deleteMedia(ctx context.Context, ids []string) (result library.DeleteResult, err error) {
+	if s.Library.ExternalProgress().Running || s.Library.ExternalFaceProgress().Running {
+		return result, errors.New("finish or stop the current library operation before deleting")
+	}
+	s.mu.Lock()
+	if s.closed || s.progress.Running {
+		s.mu.Unlock()
+		return result, errors.New("finish or stop the current library operation before deleting")
+	}
+	jobCtx, cancel := context.WithCancel(s.ctx)
+	stopRequest := context.AfterFunc(ctx, cancel)
+	s.cancel = cancel
+	s.progress = library.Progress{Running: true, Kind: "delete", Message: "Deleting managed media…"}
+	s.workWG.Add(1)
+	s.mu.Unlock()
+	defer func() {
+		stopRequest()
+		cancel()
+		s.mu.Lock()
+		s.progress.Running = false
+		s.progress.Message = fmt.Sprintf("Deleted %d memories from this library and disk", result.Deleted)
+		if err != nil {
+			s.progress.Message = err.Error()
+		}
+		s.cancel = nil
+		s.mu.Unlock()
+		s.workWG.Done()
+	}()
+	return s.Library.Delete(jobCtx, ids)
 }
 func (s *Server) Handler() http.Handler {
 	static, _ := fs.Sub(ui, "ui")
@@ -327,6 +359,20 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			e = l.UpdateContext(r.Context(), u)
 		}
 		reply(w, map[string]bool{"saved": e == nil}, e)
+	case "/api/delete":
+		var v struct {
+			IDs     []string `json:"ids"`
+			Confirm bool     `json:"confirm"`
+		}
+		e := decode(w, r, &v)
+		if e == nil && !v.Confirm {
+			e = errors.New("confirm permanent deletion from this library and disk")
+		}
+		var result library.DeleteResult
+		if e == nil {
+			result, e = s.deleteMedia(r.Context(), v.IDs)
+		}
+		reply(w, result, e)
 	case "/api/move":
 		var v struct {
 			IDs    []string `json:"ids"`

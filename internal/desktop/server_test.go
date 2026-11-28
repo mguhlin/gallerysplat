@@ -98,6 +98,10 @@ func TestHTTPBoundariesAndMedia(t *testing.T) {
 	if w.Code != 400 {
 		t.Fatal("cannot remove tools during active analysis")
 	}
+	w = call("POST", "/api/delete", `{"ids":["`+id+`"],"confirm":true}`, state.Token)
+	if w.Code != 400 {
+		t.Fatal("cannot delete during analysis")
+	}
 	s.mu.Lock()
 	s.progress = library.Progress{}
 	s.mu.Unlock()
@@ -106,5 +110,30 @@ func TestHTTPBoundariesAndMedia(t *testing.T) {
 		if w.Code == 200 {
 			t.Fatal("arbitrary path exposed", path)
 		}
+	}
+	for _, request := range []struct{ method, body, token string }{
+		{"GET", "", ""},
+		{"POST", `{"ids":["` + id + `"],"confirm":true}`, ""},
+		{"POST", `{"ids":["` + id + `"]}`, state.Token},
+		{"POST", `{"ids":["` + id + `"],"confirm":true,"path":"/outside"}`, state.Token},
+	} {
+		w = call(request.method, "/api/delete", request.body, request.token)
+		if w.Code == 200 {
+			t.Fatal("unauthorized or unconfirmed deletion", request)
+		}
+		if _, e = l.Get(id); e != nil {
+			t.Fatal("denied request changed library", e)
+		}
+	}
+	w = call("POST", "/api/delete", `{"ids":["`+id+`"],"confirm":true}`, state.Token)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"deleted":1`) {
+		t.Fatal("confirmed deletion failed", w.Code, w.Body.String())
+	}
+	w = call("GET", "/media/"+id+"/original", "", "")
+	if w.Code != 404 {
+		t.Fatal("deleted media still accessible", w.Code)
+	}
+	if _, e = os.Stat(filepath.Join(src, "2020.jpg")); e != nil {
+		t.Fatal("import source removed", e)
 	}
 }
