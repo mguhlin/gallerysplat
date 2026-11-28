@@ -46,6 +46,62 @@ func openTest(t *testing.T) *Library {
 	t.Cleanup(func() { _ = l.Close() })
 	return l
 }
+
+func TestConfirmedPeopleOverrideFolderSuggestions(t *testing.T) {
+	l := openTest(t)
+	src := t.TempDir()
+	photo(t, src, "ExampleOne/2020/photo.jpg", color.RGBA{R: 180, A: 255})
+	if e := l.SetNameHints([]string{"ExampleOne", "ExampleTwo"}); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := l.Import(context.Background(), src, nil); e != nil {
+		t.Fatal(e)
+	}
+	p, e := l.List(Filter{Person: "ExampleOne"})
+	if e != nil || p.Total != 1 {
+		t.Fatal(p, e)
+	}
+	id := p.Items[0].ID
+	if e = l.Update(Update{IDs: []string{id}, People: []string{"ExampleTwo"}, Mode: "add"}); e != nil {
+		t.Fatal(e)
+	}
+	p, e = l.List(Filter{Person: "ExampleOne"})
+	if e != nil || p.Total != 0 {
+		t.Fatal("folder suggestion still controls membership", p, e)
+	}
+	p, e = l.List(Filter{Person: "ExampleTwo"})
+	if e != nil || p.Total != 1 {
+		t.Fatal("confirmed person missing", p, e)
+	}
+	// Older catalogs can retain obsolete hints. Reads and counts must ignore them.
+	if _, e = l.DB.Exec("UPDATE media SET suggested=? WHERE id=?", encoded([]string{"ExampleOne"}), id); e != nil {
+		t.Fatal(e)
+	}
+	i, e := l.Get(id)
+	if e != nil || len(i.Suggested) != 0 {
+		t.Fatal("stale hints exposed", i, e)
+	}
+	stats, e := l.Stats()
+	if e != nil || stats.People["ExampleOne"] != 0 || stats.People["ExampleTwo"] != 1 {
+		t.Fatal(stats, e)
+	}
+	if _, e = l.Import(context.Background(), src, nil); e != nil {
+		t.Fatal(e)
+	}
+	p, e = l.List(Filter{Person: "ExampleOne"})
+	if e != nil || p.Total != 0 {
+		t.Fatal("rescan restored an overridden suggestion", p, e)
+	}
+	if e = l.Update(Update{IDs: []string{id}, People: []string{"ExampleOne"}, Mode: "add"}); e != nil {
+		t.Fatal(e)
+	}
+	for _, name := range []string{"ExampleOne", "ExampleTwo"} {
+		p, e = l.List(Filter{Person: name})
+		if e != nil || p.Total != 1 {
+			t.Fatal("explicit multiple people must remain", p, e)
+		}
+	}
+}
 func TestImportDedupClassificationMove(t *testing.T) {
 	ctx := context.Background()
 	src := t.TempDir()

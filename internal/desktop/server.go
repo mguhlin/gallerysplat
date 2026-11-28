@@ -28,6 +28,8 @@ type Server struct {
 	MediaOrigin string
 	Pick        func() (string, error)
 	Export      func() (string, error)
+	SaveGallery func() (string, error)
+	OpenLink    func(string) error
 	mu          sync.Mutex
 	progress    library.Progress
 	cancel      context.CancelFunc
@@ -137,9 +139,30 @@ func (s *Server) Handler() http.Handler {
 	static, _ := fs.Sub(ui, "ui")
 	files := http.FileServer(http.FS(static))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob: "+s.MediaOrigin+"; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: "+s.MediaOrigin+"; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
+		if strings.HasPrefix(r.URL.Path, "/background-model/"+library.BackgroundModel+"/") {
+			if r.Method != "GET" && r.Method != "HEAD" {
+				http.Error(w, "method not allowed", 405)
+				return
+			}
+			name := strings.TrimPrefix(r.URL.Path, "/background-model/"+library.BackgroundModel+"/")
+			f, e := library.BackgroundAsset(name)
+			if e != nil {
+				http.NotFound(w, r)
+				return
+			}
+			defer f.Close()
+			info, e := f.Stat()
+			if e != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			http.ServeContent(w, r, name, info.ModTime(), f)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Cache-Control", "no-store")
 			if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("X-GallerySplat") != s.token) {
@@ -170,7 +193,10 @@ func (s *Server) Handler() http.Handler {
 	})
 }
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
+	return decodeSized(w, r, v, 256<<10)
+}
+func decodeSized(w http.ResponseWriter, r *http.Request, v any, limit int64) error {
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	d.DisallowUnknownFields()
 	if e := d.Decode(v); e != nil {
 		return e
@@ -195,6 +221,21 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	l := s.Library
 	if r.Method == "GET" {
 		switch r.URL.Path {
+		case "/api/background-status":
+			reply(w, map[string]bool{"ready": library.BackgroundToolsReady()}, nil)
+		case "/api/photo-source":
+			var b bytes.Buffer
+			e := l.PhotoForEditing(r.Context(), q.Get("id"), &b)
+			if e != nil {
+				reply(w, nil, e)
+				return
+			}
+			w.Header().Set("Content-Type", "image/png")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(b.Bytes())
+		case "/api/video-info":
+			d, e := l.VideoInfo(r.Context(), q.Get("id"))
+			reply(w, d, e)
 		case "/api/faces":
 			status, e := l.FaceStatus()
 			if e != nil {
@@ -245,6 +286,94 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
+	case "/api/open-link":
+		var v struct {
+			Link string `json:"link"`
+		}
+		e := decode(w, r, &v)
+		url := ""
+		switch v.Link {
+		case "developer":
+			url = "https://splatworks.org/wiki/about-developer"
+		case "coffee":
+			url = "https://buymeacoffee.com/drawsplat"
+		default:
+			e = errors.New("unsupported link")
+		}
+		if e == nil {
+			if s.OpenLink == nil {
+				e = errors.New("external links are unavailable in this preview host")
+			} else {
+				e = s.OpenLink(url)
+			}
+		}
+		reply(w, map[string]bool{"opened": e == nil}, e)
+	case "/api/background-setup":
+		e := library.SetupBackgroundTools(r.Context())
+		reply(w, map[string]bool{"ready": e == nil}, e)
+	case "/api/background-remove":
+		e := library.RemoveBackgroundTools()
+		reply(w, map[string]bool{"removed": e == nil}, e)
+	case "/api/tags":
+		var change library.TagChange
+		e := decode(w, r, &change)
+		if p := s.Progress(); p.Running && p.Kind != "faces" {
+			e = errors.New("finish the current operation before changing tags")
+		}
+		if e == nil {
+			e = l.ChangeTags(r.Context(), change)
+		}
+		reply(w, map[string]bool{"saved": e == nil}, e)
+	case "/api/photo-save":
+		if p := s.Progress(); p.Running && p.Kind != "faces" {
+			reply(w, nil, errors.New("finish the current operation before saving"))
+			return
+		}
+		i, e := l.SavePhotoEdit(r.Context(), q.Get("id"), q.Get("name"), http.MaxBytesReader(w, r.Body, 64<<20))
+		reply(w, i, e)
+	case "/api/video-edit":
+		var v library.VideoEdit
+		e := decode(w, r, &v)
+		if e == nil {
+			e = s.work(func(ctx context.Context) error {
+				items, e := l.EditVideo(ctx, v)
+				if e == nil {
+					s.mu.Lock()
+					s.progress.Message = fmt.Sprintf("Saved %d edited video clips. Originals were kept.", len(items))
+					s.mu.Unlock()
+				}
+				return e
+			})
+		}
+		reply(w, map[string]bool{"started": e == nil}, e)
+	case "/api/gallery-export":
+		var v library.GalleryOptions
+		e := decodeSized(w, r, &v, 2<<20)
+		if e == nil {
+			e = library.ValidateGallery(v)
+		}
+		path := ""
+		if e == nil {
+			if s.Progress().Running {
+				e = errors.New("finish or stop the current library operation before exporting")
+			} else if s.SaveGallery == nil {
+				e = errors.New("native gallery save dialog unavailable")
+			} else {
+				path, e = s.SaveGallery()
+			}
+		}
+		if e == nil && path != "" {
+			e = s.work(func(ctx context.Context) error {
+				e := l.ExportGallery(ctx, v, path)
+				if e == nil {
+					s.mu.Lock()
+					s.progress.Message = "Standalone gallery saved. Extract the ZIP and open index.html."
+					s.mu.Unlock()
+				}
+				return e
+			})
+		}
+		reply(w, map[string]bool{"started": e == nil && path != "", "cancelled": e == nil && path == ""}, e)
 	case "/api/faces-setup":
 		e := s.work(func(ctx context.Context) error {
 			return library.SetupFaceTools(ctx, func(p library.Progress) { s.mu.Lock(); s.progress = p; s.mu.Unlock() })

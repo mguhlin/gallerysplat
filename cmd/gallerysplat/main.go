@@ -58,6 +58,14 @@ func main() {
 		}
 		return path, desktop.ExportApp(exe, path, runtime.GOOS, runtime.GOARCH)
 	}
+	server.OpenLink = app.Browser.OpenURL
+	server.SaveGallery = func() (string, error) {
+		path, e := app.Dialog.SaveFile().SetMessage("Save standalone photo gallery").SetFilename("photo-gallery.zip").AddFilter("ZIP archive", "*.zip").AttachToWindow(window).PromptForSingleSelection()
+		if path != "" && !strings.HasSuffix(strings.ToLower(path), ".zip") {
+			path += ".zip"
+		}
+		return path, e
+	}
 	if e = app.Run(); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)

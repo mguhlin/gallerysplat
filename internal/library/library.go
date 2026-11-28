@@ -64,6 +64,7 @@ type Stats struct {
 	Source    string         `json:"source"`
 	Data      string         `json:"data"`
 	NameHints []string       `json:"nameHints"`
+	Labels    map[string]int `json:"labels"`
 	FFmpeg    bool           `json:"ffmpeg"`
 }
 type Progress struct {
@@ -147,7 +148,10 @@ func Open(dir string) (*Library, error) {
 	if err = lockWriter(l.writer); err == nil {
 		defer unlockWriter(l.writer)
 		if err = l.ensureDeletions(); err == nil {
-			err = l.recoverDeletions()
+			_, err = l.DB.Exec("CREATE TABLE IF NOT EXISTS people_reviewed(media_id TEXT PRIMARY KEY)")
+			if err == nil {
+				err = l.recoverDeletions()
+			}
 		}
 		if err == nil {
 			err = l.recoverMoves()
@@ -193,6 +197,9 @@ func scanItem(s interface{ Scan(...any) error }) (Item, error) {
 	err := s.Scan(&i.ID, &i.Name, &i.Path, &i.Kind, &i.Year, &i.DateSource, &i.Size, &p, &g, &t)
 	i.People = arr(p)
 	i.Suggested = arr(g)
+	if len(i.People) > 0 {
+		i.Suggested = []string{}
+	}
 	i.Labels = arr(t)
 	return i, err
 }
@@ -222,6 +229,9 @@ func (l *Library) Get(id string) (Item, error) {
 func (l *Library) List(f Filter) (Page, error) {
 	q := " FROM media WHERE 1=1"
 	args := []any{}
+	if f.Year < 0 {
+		q += " AND year=0"
+	}
 	if f.Year > 0 {
 		q += " AND year=?"
 		args = append(args, f.Year)
@@ -231,7 +241,7 @@ func (l *Library) List(f Filter) (Page, error) {
 		args = append(args, f.Kind)
 	}
 	if f.Person != "" {
-		q += " AND (EXISTS(SELECT 1 FROM json_each(media.people) WHERE value=?) OR EXISTS(SELECT 1 FROM json_each(media.suggested) WHERE value=?))"
+		q += " AND (EXISTS(SELECT 1 FROM json_each(media.people) WHERE value=?) OR (json_array_length(media.people)=0 AND EXISTS(SELECT 1 FROM json_each(media.suggested) WHERE value=?)))"
 		args = append(args, f.Person, f.Person)
 	}
 	if f.Label != "" {
@@ -242,10 +252,10 @@ func (l *Library) List(f Filter) (Page, error) {
 		q += " AND json_array_length(people)=0"
 	}
 	if f.Review == "suggested" {
-		q += " AND json_array_length(suggested)>0"
+		q += " AND json_array_length(people)=0 AND json_array_length(suggested)>0"
 	}
 	if f.Search != "" {
-		q += " AND (instr(lower(name),lower(?))>0 OR instr(lower(path),lower(?))>0 OR instr(lower(people),lower(?))>0 OR instr(lower(labels),lower(?))>0 OR instr(lower(suggested),lower(?))>0)"
+		q += " AND (instr(lower(name),lower(?))>0 OR instr(lower(path),lower(?))>0 OR instr(lower(people),lower(?))>0 OR instr(lower(labels),lower(?))>0 OR (json_array_length(people)=0 AND instr(lower(suggested),lower(?))>0))"
 		for range 5 {
 			args = append(args, f.Search)
 		}
@@ -285,7 +295,7 @@ func (l *Library) SetSetting(k, v string) error {
 	return e
 }
 func (l *Library) Stats() (Stats, error) {
-	s := Stats{Years: map[string]int{}, People: map[string]int{}, Data: l.Dir, Source: l.Setting("source"), NameHints: l.NameHints(), FFmpeg: helper("ffmpeg") != ""}
+	s := Stats{Years: map[string]int{}, People: map[string]int{}, Data: l.Dir, Source: l.Setting("source"), Labels: map[string]int{}, NameHints: l.NameHints(), FFmpeg: helper("ffmpeg") != ""}
 	for _, name := range s.NameHints {
 		s.People[name] = 0
 	}
@@ -296,7 +306,7 @@ func (l *Library) Stats() (Stats, error) {
 	for _, v := range []struct {
 		q string
 		m map[string]int
-	}{{"SELECT cast(year AS TEXT),count(*) FROM media GROUP BY year", s.Years}, {"SELECT value,count(DISTINCT id) FROM (SELECT media.id,json_each.value FROM media,json_each(media.people) UNION SELECT media.id,json_each.value FROM media,json_each(media.suggested)) GROUP BY value", s.People}} {
+	}{{"SELECT cast(year AS TEXT),count(*) FROM media GROUP BY year", s.Years}, {"SELECT value,count(DISTINCT media.id) FROM media,json_each(media.labels) GROUP BY value", s.Labels}, {"SELECT value,count(DISTINCT id) FROM (SELECT media.id,json_each.value FROM media,json_each(media.people) UNION SELECT media.id,json_each.value FROM media,json_each(media.suggested) WHERE json_array_length(media.people)=0) GROUP BY value", s.People}} {
 		rows, e := l.DB.Query(v.q)
 		if e != nil {
 			return s, e
@@ -418,6 +428,14 @@ func (l *Library) UpdateContext(ctx context.Context, u Update) error {
 				}
 			}
 			g = keep
+		}
+		if len(pp) > 0 {
+			g = []string{}
+		}
+		if len(pp) > 0 || (u.Mode != "add" && (len(u.People) > 0 || len(i.People) > 0)) || u.Dismiss {
+			if _, e = tx.Exec("INSERT OR IGNORE INTO people_reviewed(media_id) VALUES(?)", id); e != nil {
+				return e
+			}
 		}
 		year, ds := i.Year, i.DateSource
 		if u.Year > 0 {

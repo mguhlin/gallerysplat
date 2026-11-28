@@ -284,7 +284,15 @@ func (l *Library) Import(ctx context.Context, source string, report func(Progres
 						for _, name := range arr(oldPeople) {
 							seen[strings.ToLower(name)] = true
 						}
-						for _, name := range append(arr(oldSuggestions), suggestPeople(contextPath)...) {
+						candidates := []string{}
+						var reviewed int
+						if e = tx.QueryRow("SELECT count(*) FROM people_reviewed WHERE media_id=?", oldID).Scan(&reviewed); e != nil {
+							return e
+						}
+						if len(arr(oldPeople)) == 0 && reviewed == 0 {
+							candidates = append(arr(oldSuggestions), suggestPeople(contextPath)...)
+						}
+						for _, name := range candidates {
 							key := strings.ToLower(name)
 							if !seen[key] && len(merged) < 60 {
 								seen[key] = true
@@ -343,7 +351,14 @@ func (l *Library) Import(ctx context.Context, source string, report func(Progres
 					logError(rel, errors.New("managed copy is missing or changed; repair before reimport"))
 					return nil
 				}
-				suggestions := append(existing.Suggested, suggestPeople(contextPath)...)
+				suggestions := []string{}
+				var reviewed int
+				if e = tx.QueryRow("SELECT count(*) FROM people_reviewed WHERE media_id=?", id).Scan(&reviewed); e != nil {
+					return e
+				}
+				if len(existing.People) == 0 && reviewed == 0 {
+					suggestions = append(existing.Suggested, suggestPeople(contextPath)...)
+				}
 				suggestions, _ = cleanLabels(suggestions)
 				for _, confirmed := range existing.People {
 					for k := len(suggestions) - 1; k >= 0; k-- {

@@ -80,6 +80,10 @@ func main() {
 	}
 	s := desktop.New(l)
 	defer s.Close()
+	if output := os.Getenv("GALLERYSPLAT_QA_OUTPUT"); output != "" {
+		s.SaveGallery = func() (string, error) { return output, nil }
+	}
+	s.OpenLink = func(link string) error { fmt.Println("QA external link:", link); return nil }
 	s.Pick = func() (string, error) { return os.Args[1], nil }
 	ln, e := net.Listen("tcp", "127.0.0.1:0")
 	if e != nil {

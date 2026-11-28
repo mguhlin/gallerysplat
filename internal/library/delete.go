@@ -271,7 +271,7 @@ func (l *Library) finishDeletions(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		for _, query := range []string{"DELETE FROM sources WHERE media_id=?", "DELETE FROM moves WHERE media_id=?", "DELETE FROM media WHERE id=?", "DELETE FROM deletions WHERE id=?"} {
+		for _, query := range []string{"DELETE FROM sources WHERE media_id=?", "DELETE FROM people_reviewed WHERE media_id=?", "DELETE FROM moves WHERE media_id=?", "DELETE FROM media WHERE id=?", "DELETE FROM deletions WHERE id=?"} {
 			if _, e = tx.Exec(query, i.id); e != nil {
 				break
 			}

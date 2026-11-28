@@ -33,6 +33,8 @@ func TestHTTPBoundariesAndMedia(t *testing.T) {
 	}
 	s := New(l)
 	defer s.Close()
+	opened := ""
+	s.OpenLink = func(url string) error { opened = url; return nil }
 	h := s.Handler()
 	call := func(method, path, body, token string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -56,6 +58,18 @@ func TestHTTPBoundariesAndMedia(t *testing.T) {
 	}
 	if e = json.Unmarshal(w.Body.Bytes(), &state); e != nil {
 		t.Fatal(e)
+	}
+	w = call("POST", "/api/open-link", `{"link":"developer"}`, state.Token)
+	if w.Code != 200 || opened != "https://splatworks.org/wiki/about-developer" {
+		t.Fatal("developer link", w.Code, opened)
+	}
+	w = call("POST", "/api/open-link", `{"link":"coffee"}`, state.Token)
+	if w.Code != 200 || opened != "https://buymeacoffee.com/drawsplat" {
+		t.Fatal("support link", w.Code, opened)
+	}
+	w = call("POST", "/api/open-link", `{"link":"file:///outside"}`, state.Token)
+	if w.Code == 200 || opened != "https://buymeacoffee.com/drawsplat" {
+		t.Fatal("arbitrary external target accepted")
 	}
 	w = call("POST", "/api/pick", `{}`, state.Token)
 	if w.Code != 400 {

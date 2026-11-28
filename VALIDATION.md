@@ -1,7 +1,12 @@
-# GallerySplat 0.2.2-preview validation
+# GallerySplat 0.3.0-preview validation
 
-This release adds permanent deletion from the viewer and selected-item bulk deletion. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
+This release adds photo-copy editing, optional local subject cutouts, video trim/cut/split and offline slideshow-gallery exports with user timing. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
 
+- PASS: frontend tag/selection journeys cover whole-image and keyboard selection, View/next/close preserving selections, People/custom/Year tag add/remove, and immediate collection/count refresh.
+- PASS: typed tag add/remove preserves other tags and file paths, supports unassigned years and tag browsing/counts, persists manual people removal across imports, and rolls back invalid bulk changes.
+- PASS: person membership/counts honor confirmed people over filename hints, including older stored hints and repeat imports; explicitly assigned multiple people remain.
+- PASS: edit tests cover PNG validation/alpha, new-copy identity and inherited classification, source preservation, deduplication, video durations/audio for trim/cut/split, invalid ranges, non-overwriting gallery exports, cancellation and omission of source metadata / safe captions. Actual local ORMBG inference passed using the bundled runtime and verified optional model in Chromium and the native Linux Wails/WebKit window. Native editing saved a separate PNG while preserving the source.
+- PASS: frontend crop/save, video trim and standalone offline gallery playback, configurable timing/autoplay, pause, zoom and phone layout. Native Windows/macOS cutout/codec qualification remains open.
 - PASS: deletion tests cover source and survivor preservation, photo/video files and derived assets, face-record cleanup, invalid or duplicate IDs, bounds, cancellation, writer locks, corrupt paths, symlink rejection and restart recovery. HTTP checks reject unconfirmed, forged and active-job deletion requests.
 - PASS: Go race tests for library/desktop and purego vet. Synthetic checks cover bounded/stable/diverse album selection, cancellation, face result/vector/crop bounds, transactional rollback, explicit naming, preservation of existing labels, new-match confirmation, splitting and clearing derived analysis without losing confirmed labels.
 - PASS: installed pinned YuNet/SFace worker detected a public OpenCV test portrait, saved derived groups and resumed without duplicate faces. This is inference integration evidence, not an accuracy benchmark on the family collection.

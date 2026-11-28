@@ -13,12 +13,12 @@ with sync_playwright() as p:
  page.locator('#all').click();expect(page.locator('.memory')).to_have_count(4)
  page.get_by_label('Select ExampleOne_sample.jpg',exact=True).check();expect(page.locator('#selectionTitle')).to_have_text('Selected memory')
  page.get_by_role('button',name='Confirm suggested people',exact=True).click();expect(page.locator('#editPeople')).to_have_value('ExampleOne')
- page.locator('#editLabels').fill('Birthday, family');page.locator('#editYear').fill('2019');page.get_by_role('button',name='Save classification',exact=True).click();expect(page.locator('#fileInfo')).to_contain_text('2019 · user')
- page.locator('#moveFolder').fill('2019/Birthday');page.get_by_role('button',name='Move selected memories',exact=True).click();expect(page.locator('#progressText')).to_be_hidden(timeout=20000)
+ page.locator('#advancedMetadata').evaluate('(e)=>e.open=true');page.locator('#editLabels').fill('Birthday, family');page.locator('#editYear').fill('2019');page.get_by_role('button',name='Save classification',exact=True).click();expect(page.locator('#fileInfo')).to_contain_text('2019 · user')
+ page.locator('#fileStorage').evaluate('(e)=>e.open=true');page.locator('#moveFolder').fill('2019/Birthday');page.get_by_role('button',name='Move selected memories',exact=True).click();expect(page.locator('#progressText')).to_be_hidden(timeout=20000)
  page.locator('#openViewer').click();expect(page.locator('#viewer')).to_be_visible();page.locator('#viewerClose').click()
  page.locator('#selection details').evaluate('(e)=>e.open=true');expect(page.locator('#sourceDetails')).to_contain_text('media/2019/Birthday')
  page.reload();expect(page.locator('.memory')).to_have_count(4);page.get_by_label('Select ExampleOne_sample.jpg',exact=True).check();expect(page.locator('#editLabels')).to_have_value('Birthday, family')
- page.locator('#selectPage').click();expect(page.locator('#selectionTitle')).to_have_text('4 memories');page.locator('#editPeople').fill('Cousin Ray');page.locator('#editLabels').fill('Holiday');page.get_by_role('button',name='Save classification',exact=True).click();expect(page.locator('#peopleNav')).to_contain_text('Cousin Ray')
+ page.locator('#selectPage').click();expect(page.locator('#selectionTitle')).to_have_text('4 memories');page.locator('#editPeople').fill('Cousin Ray');page.locator('#advancedMetadata').evaluate('(e)=>e.open=true');page.locator('#editLabels').fill('Holiday');page.get_by_role('button',name='Save classification',exact=True).click();expect(page.locator('#peopleNav')).to_contain_text('Cousin Ray')
  page.locator('#clearSelection').click();page.get_by_role('button',name='View ExampleFour_sample.mp4',exact=True).click();video=page.locator('#viewer video');expect(video).to_have_count(1);
  for _ in range(100):
   if video.evaluate('(v)=>v.readyState')>=2:break

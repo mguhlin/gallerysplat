@@ -2,23 +2,33 @@
 
 **Your memories, together.** A local photo and video gallery for Linux, Windows and macOS.
 
-[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.2.2-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.2.2-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
+[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.3.0-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.3.0-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
 
 ![GallerySplat album artwork](docs/gallerysplat-cover.png)
 
 ## What you can do
 
 - **Enjoy an album preview.** Open a calm, three-row selection from different albums. It stays still while you work and refreshes occasionally when idle. Choose **Browse all memories** to explore the complete library in pages.
-- **Organize photos and videos.** Browse by year or person, search filenames and album paths, and add labels such as holidays, celebrations or projects.
+- **Organize with tags.** Add/remove People, Year and custom tags such as Family, Work, Vacation or a project name, individually or in bulk. Browse those tag collections, or search filenames and paths. Files stay in place.
 - **Bring in new memories.** Choose a source folder and scan its subfolders. GallerySplat copies unique media into its managed library, skips unchanged files on repeat scans and leaves source files intact.
 - **Find familiar faces.** Optional on-device analysis suggests groups of similar faces. Review a group, remove mismatches and enter a name to label matching memories together. New matches still need confirmation.
 - **Use your own name hints.** Save names locally in Settings to suggest people from filenames and folder names. Confirmed people can also provide hints.
+- **Keep your selection while viewing.** Click a photo card to select/deselect it; use its separate **View** button to enlarge it. Viewing or navigating memories preserves your other selections.
 - **Classify several items together.** Select a page or individual memories, add people and labels, confirm suggestions and correct estimated years.
 - **Move media into albums.** GallerySplat handles moving its managed copies. Import-source files stay where they are.
+- **Edit a copy.** Crop, rotate, adjust brightness/contrast/saturation/warmth, erase or restore background pixels, and remove white or colored backgrounds. Optional automatic subject cutouts use a local model. Save a new PNG while keeping the original.
+- **Trim and split videos.** Keep a section, remove a section and join the remainder, or split into two MP4 clips. Installed FFmpeg and ffprobe handle processing locally, including audio when present.
+- **Create standalone photo galleries.** Select photos, choose Family/Work/Travel or a custom album type, add a title and captions, and reorder the cover and photos. Export an offline website ZIP with adjustable slideshow timing, optional auto-start/loop, thumbnails, zoom/pan and full-screen viewing.
 - **Delete unwanted media.** Delete the photo or video you are viewing, or select multiple memories and delete them together. Confirmation permanently removes the managed files, thumbnails, previews and face records from the library and disk. Import-source originals stay intact.
 - **Watch and listen locally.** Play supported videos in the app. Optional installed FFmpeg provides additional thumbnails and compatible video previews.
 - **Keep a portable library.** The app and its adjacent `data/` folder can travel together. An imported library works independently of its original source folder.
 - **Export the app alone.** Create a portable ZIP with an empty data folder from Settings.
+
+## People, years and folders
+
+Organize primarily with **People**, **Year** and **custom tags**. Add or remove tags from one memory or a selection using the tag controls and removable tag chips. Browse the corresponding collections in the sidebar. A memory can have several People/custom tags and one Year tag; removing a Year leaves it unassigned. Tag changes leave files in place.
+
+**Advanced file storage → Move files to a folder** changes its location on disk beneath the managed library. Destination folders can have any supported name and do not have to begin with a year. Classifying people does not move files. Standalone slideshow galleries are curated selections with a title and album type; exporting them also leaves library files in place.
 
 ## Get started
 
@@ -29,6 +39,22 @@
 
 When you add media to your source folder, run **Scan & import** again. New unique files are copied to `data/media/`; unchanged files are skipped. Existing people, labels and corrections are preserved. You can also choose another source folder to add more media to the same gallery.
 
+## Edit photos and videos
+
+Open a memory and choose **Edit a copy…**. The photo editor offers a drag crop or keyboard-editable crop coordinates, rotation, color adjustments, before/after, Undo, white/color background removal, and erase/restore brushes. Save creates a new PNG with the original's year, people and labels. Original media and import sources remain intact. Photo editing uses a working copy up to 4000 pixels per edge / 16 megapixels; source images up to 40 megapixels are supported. Animated images edit one still frame. Convert unsupported formats to PNG/JPEG first.
+
+For **Automatic subject cutout**, explicitly download the optional 44 MB ORMBG model. The inference runtime is bundled and model files are pinned and hash-verified. No Python or account is needed. Processing runs locally with no image upload; inspect edges before saving. Stop cancels the worker. The model can be removed from the editor; saved edits remain. Browsing and white/color removal need no model.
+
+For video, choose **Keep only the selected section**, **Delete the selected section and join the rest**, or **Split into two clips**. Enter seconds or use the playhead to set the start/end. New clips are H.264/AAC MP4, with audio when present. Install FFmpeg and ffprobe; finish or stop active library jobs before rendering. Originals are kept. Limits: 24-hour source duration, two-hour processing deadline and 8 GB per output. Windows/macOS native runtime qualification remains open.
+
+## Export a standalone gallery
+
+Filter to Photos, select the memories and choose **Export photo gallery…**. Enter a title, choose **Family**, **Work**, **Travel** or **Other**, and arrange the photos. The first photo becomes the cover. Titles and captions are optional and do not automatically include filenames or people labels.
+
+Set **Seconds per photo** (1–3600), **Start slideshow automatically**, and **Loop the slideshow**. Viewers can change timing, pause/resume, choose thumbnails, zoom/pan or view full screen. Export up to 500 photos as a ZIP, extract it and open `index.html`. The same files can be hosted as a static website; GallerySplat does not publish them for you.
+
+Exports contain 2048-pixel JPEG viewing copies with transparency flattened on white. They omit EXIF, catalog data, source paths and face labels. Album type is a display label, not an access restriction: anyone with the exported files can view them. These exports are photo galleries; video editing is available separately.
+
 ## Delete media
 
 In the viewer, choose **Delete from disk…**. For bulk deletion, select memories in the grid and choose **Delete selected…**. Review the confirmation, then choose **Delete permanently**. This removes the managed copies from every album and disk, including their viewing assets and face-analysis records. There is no undo or trash copy.
@@ -37,7 +63,7 @@ Finish or stop active library jobs before deleting; face analysis can be resumed
 
 ## People and face groups
 
-**Name hints** in Settings use names you provide and people already confirmed in the library. Hints are suggestions, not identifications. A repeat scan can update suggestions for unchanged media without copying it again.
+**Name hints** in Settings use names you provide and people already confirmed in the library. Hints apply to memories without confirmed people. Once you assign people, confirmed names determine Person views and counts; older filename suggestions no longer keep the image under another person. Choose Replace people and labels when you intend to replace existing confirmed names, or Add to keep other confirmed people. A repeat scan can update suggestions for unchanged media without copying it again.
 
 For visual matching, open **Face groups → Download local face tools**. This optional setup needs Python 3.10–3.13 and about 100 MB of downloads. Once installed, choose **Find / resume face groups**. Analysis works locally on photo thumbnails and video cover frames; your images and face features are not uploaded.
 
@@ -90,3 +116,7 @@ Run with `GallerySplat --data /your/library` to override the adjacent data folde
 </details>
 
 [Third-party notices](THIRD-PARTY-NOTICES.txt) · [Dependency inventory](dependency-inventory.json). Engineering guidance: [Go App Builder](https://mguhlin.github.io/vcc/skills/go-app-builder/), by Miguel Guhlin, CC BY 4.0.
+
+[About the Developer](https://splatworks.org/wiki/about-developer) · [Buy Me a Coffee](https://buymeacoffee.com/drawsplat). These links are also available in Settings.
+
+Planned future print exports: calendar PDFs with user-selected images/date ranges, and photo album book PDFs. See [the print plan](DESIGN.md#planned-print-exports). These are not yet available.

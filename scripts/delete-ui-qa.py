@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page.goto(url)
     expect(page.locator('.memory')).to_have_count(4)
     # Cancelling (including Escape) must preserve the video and all four items.
-    page.locator('.memory').filter(has=page.locator('.badge')).locator('button.photo').click()
+    page.locator('.memory').filter(has=page.locator('.badge')).locator('button.view-memory').click()
     expect(page.locator('#viewer video')).to_have_count(1)
     page.locator('#viewerDelete').click()
     expect(page.locator('#deleteConfirm')).to_be_visible()
