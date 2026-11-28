@@ -1,0 +1,9 @@
+/data/
+/releases/
+/dist/
+*.log
+
+/GallerySplat
+/gallerysplat-cli
+
+__pycache__/
