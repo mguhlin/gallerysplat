@@ -86,13 +86,26 @@ func pathYear(s string) int {
 	}
 	return 0
 }
-func DetectYear(f *os.File, rel, kind string, mod time.Time) (int, string) {
+func DetectCapture(f *os.File, rel, kind string, mod time.Time) (CaptureInfo, string) {
 	if kind == "photo" {
 		if _, e := f.Seek(0, 0); e == nil {
 			x, e := exif.Decode(io.LimitReader(f, 32<<20))
 			if e == nil {
 				if t, e := x.DateTime(); e == nil && t.Year() >= 1850 && t.Year() <= time.Now().Year()+1 {
-					return t.Year(), "EXIF capture date"
+					estimated := false
+					source := "EXIF capture date (local camera time)"
+					if _, err := x.Get(exif.DateTimeOriginal); err != nil {
+						estimated = true
+						source = "EXIF image time (estimated)"
+					}
+					value := t.Format("2006-01-02T15:04:05")
+					if zone, _ := x.TimeZone(); zone != nil {
+						value = t.Format(time.RFC3339)
+						if !estimated {
+							source = "EXIF capture date"
+						}
+					}
+					return CaptureInfo{value, "second", estimated}, source
 				}
 			}
 		}
@@ -122,14 +135,14 @@ func DetectYear(f *os.File, rel, kind string, mod time.Time) (int, string) {
 						}
 					}
 					if t, e := time.Parse(time.RFC3339Nano, ts); e == nil && t.Year() >= 1850 && t.Year() <= time.Now().Year()+1 {
-						return t.Year(), "video capture date"
+						return CaptureInfo{t.Format(time.RFC3339), "second", false}, "video capture date"
 					}
 				}
 			}
 		}
 	}
 	if y := pathYear(filepath.Base(rel)); y > 0 {
-		return y, "filename (estimated)"
+		return pathCapture(filepath.Base(rel), y), "filename (estimated)"
 	}
 	parts := strings.Split(filepath.ToSlash(filepath.Dir(rel)), "/")
 	for j := len(parts) - 1; j >= 0; j-- {
@@ -139,10 +152,15 @@ func DetectYear(f *os.File, rel, kind string, mod time.Time) (int, string) {
 			continue
 		}
 		if y := pathYear(s); y > 0 {
-			return y, "folder name (estimated)"
+			return pathCapture(s, y), "folder name (estimated)"
 		}
 	}
-	return mod.Year(), "modified time (estimated)"
+	return CaptureInfo{mod.Format("2006-01-02T15:04:05"), "second", true}, "modified time (estimated)"
+}
+
+func DetectYear(f *os.File, rel, kind string, mod time.Time) (int, string) {
+	d, source := DetectCapture(f, rel, kind, mod)
+	return d.YearValue(), source
 }
 
 // Match only locally configured names or people already confirmed in this library.
@@ -375,7 +393,8 @@ func (l *Library) Import(ctx context.Context, source string, report func(Progres
 				f.Close()
 				return ge
 			} else {
-				y, ds := DetectYear(f, contextPath, kind, info.ModTime())
+				capture, ds := DetectCapture(f, contextPath, kind, info.ModTime())
+				y := capture.YearValue()
 				dst := filepath.ToSlash(filepath.Join("media", strconv.Itoa(y), id[:16]+"_"+safeName(d.Name())))
 				if e = l.Root.MkdirAll(filepath.Dir(dst), 0700); e != nil {
 					f.Close()
@@ -408,7 +427,7 @@ func (l *Library) Import(ctx context.Context, source string, report func(Progres
 					logError(rel, e)
 					return nil
 				}
-				if _, e = tx.Exec("INSERT INTO media(id,name,path,kind,year,date_source,size,suggested) VALUES(?,?,?,?,?,?,?,?)", id, d.Name(), dst, kind, y, ds, n, encoded(suggestPeople(contextPath))); e != nil {
+				if _, e = tx.Exec("INSERT INTO media(id,name,path,kind,year,date_source,size,suggested,capture_date,date_precision,date_estimated,date_refreshed) VALUES(?,?,?,?,?,?,?,?,?,?,?,1)", id, d.Name(), dst, kind, y, ds, n, encoded(suggestPeople(contextPath)), capture.CaptureDate, capture.DatePrecision, capture.DateEstimated); e != nil {
 					f.Close()
 					return e
 				}

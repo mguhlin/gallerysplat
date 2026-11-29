@@ -29,6 +29,7 @@ type Server struct {
 	Pick        func() (string, error)
 	Export      func() (string, error)
 	SaveGallery func() (string, error)
+	SavePDF     func() (string, error)
 	OpenLink    func(string) error
 	mu          sync.Mutex
 	progress    library.Progress
@@ -221,6 +222,24 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	l := s.Library
 	if r.Method == "GET" {
 		switch r.URL.Path {
+		case "/api/print-font":
+			w.Header().Set("Content-Type", "font/ttf")
+			_, _ = w.Write(library.PrintFont(q.Get("bold") == "1"))
+		case "/api/print-collections":
+			v, e := l.PrintCollections()
+			reply(w, v, e)
+		case "/api/print-collection":
+			v, e := l.PrintCollection(q.Get("id"))
+			reply(w, v, e)
+		case "/api/print-photo":
+			var b bytes.Buffer
+			e := l.PrintPreviewPhoto(r.Context(), q.Get("id"), &b)
+			if e != nil {
+				reply(w, nil, e)
+				return
+			}
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(b.Bytes())
 		case "/api/background-status":
 			reply(w, map[string]bool{"ready": library.BackgroundToolsReady()}, nil)
 		case "/api/photo-source":
@@ -267,7 +286,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			v, e := l.Stats()
 			reply(w, map[string]any{"stats": v, "progress": s.Progress(), "token": s.token, "mediaBase": s.MediaBase}, e)
 		case "/api/items":
-			v, e := l.List(library.Filter{Search: q.Get("search"), Year: num("year"), Person: q.Get("person"), Label: q.Get("label"), Kind: q.Get("kind"), Review: q.Get("review"), Offset: num("offset"), Limit: num("limit")})
+			v, e := l.List(library.Filter{Search: q.Get("search"), Year: num("year"), Person: q.Get("person"), Label: q.Get("label"), Kind: q.Get("kind"), Review: q.Get("review"), Offset: num("offset"), Limit: num("limit"), DateFrom: q.Get("dateFrom"), DateTo: q.Get("dateTo")})
 			reply(w, v, e)
 		case "/api/item":
 			v, e := l.Get(q.Get("id"))
@@ -286,6 +305,72 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
+	case "/api/capture-date":
+		var u library.DateChange
+		e := decode(w, r, &u)
+		if s.Progress().Running {
+			e = errors.New("finish the current operation before changing capture dates")
+		}
+		if e == nil {
+			e = l.ChangeCapture(r.Context(), u)
+		}
+		reply(w, map[string]bool{"saved": e == nil}, e)
+	case "/api/dates-refresh":
+		e := s.work(func(ctx context.Context) error {
+			return l.RefreshCaptureDates(ctx, func(p library.Progress) { s.mu.Lock(); s.progress = p; s.mu.Unlock() })
+		})
+		reply(w, map[string]bool{"started": e == nil}, e)
+	case "/api/print-save", "/api/print-preview", "/api/print-export":
+		var v library.PrintOptions
+		e := decodeSized(w, r, &v, 512<<10)
+		if e == nil {
+			e = library.ValidatePrint(v)
+		}
+		if e != nil {
+			reply(w, nil, e)
+			return
+		}
+		if r.URL.Path == "/api/print-save" {
+			saved, e := l.SavePrintCollection(r.Context(), v)
+			reply(w, saved, e)
+			return
+		}
+		if r.URL.Path == "/api/print-preview" {
+			plan, e := l.PreviewPrint(r.Context(), v)
+			reply(w, plan, e)
+			return
+		}
+		path := ""
+		if s.Progress().Running {
+			e = errors.New("finish or stop the current operation before exporting")
+		} else if s.SavePDF == nil {
+			e = errors.New("native PDF save dialog unavailable")
+		} else {
+			path, e = s.SavePDF()
+		}
+		if e == nil && path != "" {
+			e = s.work(func(ctx context.Context) error {
+				ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+				defer cancel()
+				e := l.ExportPrint(ctx, v, path)
+				if e == nil {
+					s.mu.Lock()
+					s.progress.Message = "PDF saved. Open it in your PDF viewer to print."
+					s.mu.Unlock()
+				}
+				return e
+			})
+		}
+		reply(w, map[string]bool{"started": e == nil && path != "", "cancelled": e == nil && path == ""}, e)
+	case "/api/print-delete":
+		var v struct {
+			ID string `json:"id"`
+		}
+		e := decode(w, r, &v)
+		if e == nil {
+			e = l.DeletePrintCollection(r.Context(), v.ID)
+		}
+		reply(w, map[string]bool{"removed": e == nil}, e)
 	case "/api/open-link":
 		var v struct {
 			Link string `json:"link"`

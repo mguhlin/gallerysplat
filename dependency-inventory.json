@@ -4,6 +4,7 @@
       "github.com/disintegration/imaging",
       "github.com/dustin/go-humanize",
       "github.com/ebitengine/purego",
+      "github.com/go-pdf/fpdf",
       "github.com/godbus/dbus/v5",
       "github.com/google/uuid",
       "github.com/remyoudompheng/bigfft",
@@ -12,6 +13,7 @@
       "golang.org/x/image",
       "golang.org/x/sys",
       "golang.org/x/term",
+      "golang.org/x/text",
       "modernc.org/libc",
       "modernc.org/mathutil",
       "modernc.org/memory",
@@ -21,6 +23,7 @@
       "github.com/disintegration/imaging",
       "github.com/dustin/go-humanize",
       "github.com/go-ole/go-ole",
+      "github.com/go-pdf/fpdf",
       "github.com/mattn/go-isatty",
       "github.com/ncruces/go-strftime",
       "github.com/remyoudompheng/bigfft",
@@ -28,6 +31,7 @@
       "github.com/wailsapp/wails/v3",
       "golang.org/x/image",
       "golang.org/x/sys",
+      "golang.org/x/text",
       "modernc.org/libc",
       "modernc.org/mathutil",
       "modernc.org/memory",
@@ -37,6 +41,7 @@
       "github.com/disintegration/imaging",
       "github.com/dustin/go-humanize",
       "github.com/ebitengine/purego",
+      "github.com/go-pdf/fpdf",
       "github.com/google/uuid",
       "github.com/mattn/go-isatty",
       "github.com/ncruces/go-strftime",
@@ -46,6 +51,7 @@
       "golang.org/x/image",
       "golang.org/x/sys",
       "golang.org/x/term",
+      "golang.org/x/text",
       "modernc.org/libc",
       "modernc.org/mathutil",
       "modernc.org/memory",
@@ -55,6 +61,7 @@
       "github.com/disintegration/imaging",
       "github.com/dustin/go-humanize",
       "github.com/ebitengine/purego",
+      "github.com/go-pdf/fpdf",
       "github.com/google/uuid",
       "github.com/mattn/go-isatty",
       "github.com/ncruces/go-strftime",
@@ -64,6 +71,7 @@
       "golang.org/x/image",
       "golang.org/x/sys",
       "golang.org/x/term",
+      "golang.org/x/text",
       "modernc.org/libc",
       "modernc.org/mathutil",
       "modernc.org/memory",
@@ -90,6 +98,11 @@
       "path": "github.com/go-ole/go-ole",
       "version": "v1.3.0",
       "sum": "h1:Dt6ye7+vXGIKZ7Xtk4s6/xVdGDQynvom7xCFEdWr6uE="
+    },
+    {
+      "path": "github.com/go-pdf/fpdf",
+      "version": "v0.9.0",
+      "sum": "h1:PPvSaUuo1iMi9KkaAn90NuKi+P4gwMedWPHhj8YlJQw="
     },
     {
       "path": "github.com/godbus/dbus/v5",
@@ -140,6 +153,11 @@
       "path": "golang.org/x/term",
       "version": "v0.46.0",
       "sum": "h1:3+OXuTbaKDgwk8jTi3aSLHRlmWqHEUDUtxnbFigO4YE="
+    },
+    {
+      "path": "golang.org/x/text",
+      "version": "v0.42.0",
+      "sum": "h1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI="
     },
     {
       "path": "modernc.org/libc",

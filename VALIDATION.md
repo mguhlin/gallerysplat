@@ -1,6 +1,30 @@
-# GallerySplat 0.3.1-preview validation
+# GallerySplat 0.4.0-preview validation
 
-This release fixes the distinction between person-name tags and custom tags in the people-classification queue. The queue defaults to People; automatic tags elsewhere recognize locally known names and valid years. Explicit custom tags remain available. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
+This release adds capture dates with explicit precision, reusable print collections, calendar PDFs and photo-book PDFs. People/custom/Year tag behavior remains covered by regression checks. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.
+
+
+## Capture dates and print exports
+
+- PASS: transactional schema-1 upgrade retains year precision and saves an intact pre-upgrade catalog backup. Validation rejects impossible dates and precision mismatches. Known-day filters exclude estimates and month/year-only dates. Ordinary classification retains full dates; year changes/removal stay consistent. Manual corrections survive imports/refresh; refresh reads only managed copies, checkpoints and cancels cleanly.
+- PASS: calendar leap day/Monday layout, photo ordering and book covers, one/two/four-photo geometry, paper/orientation/margins, saved collection round trips, deleted-photo errors, crop/resolution warnings, invalid bounds and unsupported font-character feedback.
+- PASS: synthetic calendar and four-photo book UI journeys, inclusive capture-day filtering, captions rendered as literal text, font loading and normalized photo previews, reusable collections, deletion cancellation and a 700-pixel layout. Export completion polling correctly announces the saved result.
+- PASS: generated A4 calendar and landscape Letter book reopened with pypdf; page counts, sizes, extracted text, font embedding and absence of creation/modification timestamps were verified. Every sample page was rendered with Poppler and visually inspected. The SVG preview and PDF use the same Go page model.
+- PASS: native Linux Wails/WebKit window on Debian 13 loaded a synthetic saved calendar, rendered photos/fonts/calendar dates and used its actual GTK PDF save dialog. The native-saved PDF reopened successfully. This evidence uses an isolated X11/DBus session and disposable adjacent library, not family media.
+- PASS: server rejects missing mutation tokens, renderer-supplied output paths, invalid options before opening a picker, missing native save authority and capture-date writes during active jobs. Picker cancellation starts no job. PDF export refuses existing files, omits source identifiers/metadata and leaves no output after pre-cancelled work.
+- PASS: Go race tests, complete purego tests and purego vet; existing tag/selection/photo-edit/video-trim/standalone-gallery journeys.
+- BUILT, NOT RUN: Windows amd64, macOS amd64 and macOS arm64. Native PDF picker, print preview, font rendering and optional tools/codecs on those targets remain unqualified. Archives remain unsigned portable previews.
+- NOT RUN: printer hardware output, native screen-reader walkthrough and broad multilingual font qualification. The embedded Go fonts cover Latin/Greek/Cyrillic; unsupported characters are rejected before export. Unsupported image formats and sources above 40 megapixels require conversion; PDFs hold up to 120 photos / 36 calendar months and 96 MB of JPEG data.
+
+| Evidence gate | Result |
+| --- | --- |
+| Task/design/accessibility | Core journeys, keyboard controls and narrow layout pass; native assistive technology remains open. |
+| Privacy | Synthetic media only in QA; originals preserved; exported photos/text processed locally and source metadata omitted. |
+| Security boundaries | Native destination authority, exclusive creation, parameterized catalog writes, managed-path checks and bounded inputs pass targeted tests. |
+| Recoverable delivery | Migration backup, transaction rollback, refresh checkpoints, cancellation, saved collections and app-only archives verified. |
+
+Release verdict: CONDITIONAL for the documented unsigned preview. Linux core task and native PDF save have execution evidence; Windows/macOS artifacts are cross-builds awaiting native qualification. Source review and tests are not a complete security audit or accessibility certification.
+
+## Existing workflow regression evidence
 
 - PASS: automatic tag routing confirms locally known names, moves an older matching custom name into People, preserves unrelated tags and file paths, updates classification counts, and rejects multiple year tags without partial writes.
 - PASS: frontend tag/selection journeys cover whole-image and keyboard selection, View/next/close preserving selections, People/custom/Year tag add/remove, and immediate collection/count refresh.

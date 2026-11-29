@@ -2,7 +2,7 @@
 
 **Your memories, together.** A local photo and video gallery for Linux, Windows and macOS.
 
-[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.3.1-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.3.1-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
+[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.4.0-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.4.0-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
 
 ![GallerySplat album artwork](docs/gallerysplat-cover.png)
 
@@ -18,6 +18,8 @@
 - **Move media into albums.** GallerySplat handles moving its managed copies. Import-source files stay where they are.
 - **Edit a copy.** Crop, rotate, adjust brightness/contrast/saturation/warmth, erase or restore background pixels, and remove white or colored backgrounds. Optional automatic subject cutouts use a local model. Save a new PNG while keeping the original.
 - **Trim and split videos.** Keep a section, remove a section and join the remainder, or split into two MP4 clips. Installed FFmpeg and ffprobe handle processing locally, including audio when present.
+- **Print calendars and photo books.** Arrange up to 120 photos with captions, save reusable collections, preview each page and export a PDF locally. Calendars support up to 36 months and Sunday/Monday week starts; books offer covers and one/two/four-photo layouts.
+- **Keep accurate capture dates.** Retain unknown, year, month, day or second precision, with estimates marked separately. Correct individual or bulk dates, refresh metadata in existing managed copies, and filter by known capture days.
 - **Create standalone photo galleries.** Select photos, choose Family/Work/Travel or a custom album type, add a title and captions, and reorder the cover and photos. Export an offline website ZIP with adjustable slideshow timing, optional auto-start/loop, thumbnails, zoom/pan and full-screen viewing.
 - **Delete unwanted media.** Delete the photo or video you are viewing, or select multiple memories and delete them together. Confirmation permanently removes the managed files, thumbnails, previews and face records from the library and disk. Import-source originals stay intact.
 - **Watch and listen locally.** Play supported videos in the app. Optional installed FFmpeg provides additional thumbnails and compatible video previews.
@@ -54,6 +56,25 @@ Filter to Photos, select the memories and choose **Export photo gallery…**. En
 Set **Seconds per photo** (1–3600), **Start slideshow automatically**, and **Loop the slideshow**. Viewers can change timing, pause/resume, choose thumbnails, zoom/pan or view full screen. Export up to 500 photos as a ZIP, extract it and open `index.html`. The same files can be hosted as a static website; GallerySplat does not publish them for you.
 
 Exports contain 2048-pixel JPEG viewing copies with transparency flattened on white. They omit EXIF, catalog data, source paths and face labels. Album type is a display label, not an access restriction: anyone with the exported files can view them. These exports are photo galleries; video editing is available separately.
+
+## Capture dates and precision
+
+New imports retain full EXIF original capture dates and video creation dates when available. Camera times without a known offset stay local; video offsets are preserved. Filename/folder dates, EXIF image-modification times and filesystem modification times remain estimates. Choose **Capture date & precision** in memory details to correct dates for one item or a selection. Precision can be Unknown, Year, Month, Day or Second. Changing a date updates the Year tag without moving media. Changing a Year to a different year reduces date precision to that year; removing its Year clears its date.
+
+**Filter by capture date** includes only non-estimated Day/Second dates within the inclusive range, using each photo's recorded calendar day rather than converting timezones. Year/month-only and estimated dates stay excluded until corrected. Ordinary people/label edits and re-imports preserve capture dates.
+
+For an existing library, **Settings → Refresh existing capture dates** reads only managed copies, checkpoints each item and resumes after stopping. It preserves manual corrections and edited-copy dates. Legacy dates initially retain year precision; the app never invents January 1 dates. Before upgrading a nonempty schema-1 catalog, the app saves a uniquely named `catalog-before-capture-dates-*.sqlite` backup inside `data/`, then applies a transactional schema-2 migration. Keep the entire data folder backed up; older app versions cannot open schema 2. Restore a pre-upgrade whole-library backup to downgrade.
+
+## Calendars and photo books
+
+1. Select photos from the library, People, Year or custom-tag collections, optionally using capture-date filters. Choose **Create calendar / book…**, or open **Calendars & photo books** in the sidebar.
+2. Add selected photos or all photos from the current view (up to 120), reorder with Move up/down, and add optional photo titles and captions. Sort by capture date puts known dates first. The first photo supplies a book cover. Photos are referenced, never moved.
+3. Choose **Calendar** or **Photo book**, A4/Letter/8.5-inch square paper, portrait/landscape orientation, 5–30 mm margins, whole-photo fitting or cropped frames, and optional page numbers.
+4. For calendars, choose the first/last month (up to 36), Sunday/Monday week start, and photos above or beside dates. One photo is used per month, repeating the sequence when necessary. Calendar months are independent of photo capture dates. Books use one, two or four photos per page and an optional separate cover; the cover photo is also included in the book sequence.
+5. **Save collection** keeps its order, captions and settings in this library; **Save as new collection** makes a separate copy. Saved collections remain available when photos are later deleted, with missing photos reported during preview. Removing a saved collection leaves media and PDFs intact.
+6. Choose **Refresh print preview**, inspect each page and its crop, resolution and text-shortening warnings, then **Save PDF…**. Choose a new filename in the native dialog. Stop cancels processing; existing files are never overwritten. Open the finished PDF in a PDF viewer to print.
+
+PDFs use locally embedded Go fonts and JPEG copies up to 4000 pixels per edge from source images up to 40 megapixels. Images below 150 DPI at their chosen size produce a warning. Captions allow 600 characters; long text is shortened with an explicit warning. Unsupported font characters produce an actionable error before export. Animated images use a still frame; convert unsupported image formats to PNG/JPEG first. Photo data per PDF is limited to 96 MB. Sources, EXIF, catalog paths, People labels and maintenance timestamps are excluded. Anyone with a PDF can view its photos and the titles/captions you enter. No Python, model download, account, browser-print support or network connection is required for print export.
 
 ## Delete media
 
@@ -119,4 +140,4 @@ Run with `GallerySplat --data /your/library` to override the adjacent data folde
 
 [About the Developer](https://splatworks.org/wiki/about-developer) · [Buy Me a Coffee](https://buymeacoffee.com/drawsplat). These links are also available in Settings.
 
-Planned future print exports: calendar PDFs with user-selected images/date ranges, and photo album book PDFs. See [the print plan](DESIGN.md#planned-print-exports). These are not yet available.
+Print exports are available locally: see [Calendars and photo books](#calendars-and-photo-books) and the [print design](DESIGN.md#print-exports).

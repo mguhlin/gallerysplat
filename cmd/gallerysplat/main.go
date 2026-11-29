@@ -66,6 +66,13 @@ func main() {
 		}
 		return path, e
 	}
+	server.SavePDF = func() (string, error) {
+		path, e := app.Dialog.SaveFile().SetMessage("Save calendar or photo book PDF").SetFilename("photo-collection.pdf").AddFilter("PDF document", "*.pdf").AttachToWindow(window).PromptForSingleSelection()
+		if path != "" && !strings.HasSuffix(strings.ToLower(path), ".pdf") {
+			path += ".pdf"
+		}
+		return path, e
+	}
 	if e = app.Run(); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)

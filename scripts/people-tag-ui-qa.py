@@ -23,7 +23,7 @@ with sync_playwright() as p:
  expect(page.locator('#tagChips')).to_contain_text('Year: 2022')
  expect(page.locator('#tagChips')).to_contain_text('Tag: Holiday')
  expect(page.locator('#reviewCount')).to_have_text('1')
- page.locator('#review').click();page.locator('.photo').click()
+ page.locator('#review').click();expect(page.locator('.memory')).to_have_count(1);page.locator('.photo').click()
  page.locator('#tagKind').select_option('tag');page.locator('#tagValue').fill('ExampleTwo, Birthday')
  expect(page.locator('#tagTypeHelp')).to_contain_text('They do not identify people')
  page.locator('#addTags').click();expect(page.locator('.memory')).to_have_count(1)

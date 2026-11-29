@@ -179,18 +179,20 @@ func (l *Library) ChangeTags(ctx context.Context, u TagChange) error {
 			return e
 		}
 		if plan.year != 0 {
-			if !u.Remove {
+			if !u.Remove && y != plan.year {
 				y = plan.year
 				ds = "user"
-			} else if y == plan.year {
+				i.CaptureInfo = yearCapture(y, false)
+			} else if u.Remove && y == plan.year {
 				y = 0
 				ds = "year tag removed"
+				i.CaptureInfo = CaptureInfo{DatePrecision: "unknown"}
 			}
 		}
 		if len(people) > 0 {
 			g = []string{}
 		}
-		if _, e = tx.Exec("UPDATE media SET people=?,labels=?,suggested=?,year=?,date_source=? WHERE id=?", encoded(people), encoded(labels), encoded(g), y, ds, id); e != nil {
+		if _, e = tx.Exec("UPDATE media SET people=?,labels=?,suggested=?,year=?,date_source=?,capture_date=?,date_precision=?,date_estimated=? WHERE id=?", encoded(people), encoded(labels), encoded(g), y, ds, i.CaptureDate, i.DatePrecision, i.DateEstimated, id); e != nil {
 			return e
 		}
 	}

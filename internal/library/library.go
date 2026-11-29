@@ -33,6 +33,7 @@ type Library struct {
 	contentMu  sync.RWMutex
 }
 type Item struct {
+	CaptureInfo
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
 	Path       string   `json:"path"`
@@ -47,6 +48,7 @@ type Item struct {
 }
 type Filter struct {
 	Search, Person, Label, Kind, Review string
+	DateFrom, DateTo                    string
 	Year, Offset, Limit                 int
 }
 type Page struct {
@@ -127,7 +129,7 @@ func Open(dir string) (*Library, error) {
 		l.Close()
 		return nil, err
 	}
-	if version > 1 {
+	if version > 2 {
 		l.Close()
 		return nil, fmt.Errorf("library schema %d requires a newer GallerySplat", version)
 	}
@@ -145,8 +147,18 @@ func Open(dir string) (*Library, error) {
 			return nil, err
 		}
 	}
-	if err = lockWriter(l.writer); err == nil {
+	if err = lockWriter(l.writer); err != nil {
+		if version < 2 {
+			l.Close()
+			return nil, errors.New("close other GallerySplat operations before upgrading this library")
+		}
+		return l, nil
+	} else {
 		defer unlockWriter(l.writer)
+		if err = l.migrateDates(); err != nil {
+			l.Close()
+			return nil, err
+		}
 		if err = l.ensureDeletions(); err == nil {
 			_, err = l.DB.Exec("CREATE TABLE IF NOT EXISTS people_reviewed(media_id TEXT PRIMARY KEY)")
 			if err == nil {
@@ -194,7 +206,7 @@ func encoded(a []string) string {
 func scanItem(s interface{ Scan(...any) error }) (Item, error) {
 	var i Item
 	var p, g, t string
-	err := s.Scan(&i.ID, &i.Name, &i.Path, &i.Kind, &i.Year, &i.DateSource, &i.Size, &p, &g, &t)
+	err := s.Scan(&i.ID, &i.Name, &i.Path, &i.Kind, &i.Year, &i.DateSource, &i.Size, &p, &g, &t, &i.CaptureDate, &i.DatePrecision, &i.DateEstimated)
 	i.People = arr(p)
 	i.Suggested = arr(g)
 	if len(i.People) > 0 {
@@ -204,7 +216,7 @@ func scanItem(s interface{ Scan(...any) error }) (Item, error) {
 	return i, err
 }
 
-const columns = "id,name,path,kind,year,date_source,size,people,suggested,labels"
+const columns = "id,name,path,kind,year,date_source,size,people,suggested,labels,capture_date,date_precision,date_estimated"
 
 func (l *Library) Get(id string) (Item, error) {
 	i, e := scanItem(l.DB.QueryRow("SELECT "+columns+" FROM media WHERE id=?", id))
@@ -227,6 +239,9 @@ func (l *Library) Get(id string) (Item, error) {
 	return i, rows.Err()
 }
 func (l *Library) List(f Filter) (Page, error) {
+	if e := validateDateRange(f.DateFrom, f.DateTo); e != nil {
+		return Page{}, e
+	}
 	q := " FROM media WHERE 1=1"
 	args := []any{}
 	if f.Year < 0 {
@@ -258,6 +273,17 @@ func (l *Library) List(f Filter) (Page, error) {
 		q += " AND (instr(lower(name),lower(?))>0 OR instr(lower(path),lower(?))>0 OR instr(lower(people),lower(?))>0 OR instr(lower(labels),lower(?))>0 OR (json_array_length(people)=0 AND instr(lower(suggested),lower(?))>0))"
 		for range 5 {
 			args = append(args, f.Search)
+		}
+	}
+	if f.DateFrom != "" || f.DateTo != "" {
+		q += " AND date_estimated=0 AND date_precision IN ('day','second')"
+		if f.DateFrom != "" {
+			q += " AND substr(capture_date,1,10)>=?"
+			args = append(args, f.DateFrom)
+		}
+		if f.DateTo != "" {
+			q += " AND substr(capture_date,1,10)<=?"
+			args = append(args, f.DateTo)
 		}
 	}
 	page := Page{Items: []Item{}}
@@ -438,11 +464,12 @@ func (l *Library) UpdateContext(ctx context.Context, u Update) error {
 			}
 		}
 		year, ds := i.Year, i.DateSource
-		if u.Year > 0 {
+		if u.Year > 0 && u.Year != i.Year {
 			year = u.Year
 			ds = "user"
+			i.CaptureInfo = yearCapture(year, false)
 		}
-		_, e = tx.Exec("UPDATE media SET people=?,suggested=?,labels=?,year=?,date_source=? WHERE id=?", encoded(pp), encoded(g), encoded(tt), year, ds, id)
+		_, e = tx.Exec("UPDATE media SET people=?,suggested=?,labels=?,year=?,date_source=?,capture_date=?,date_precision=?,date_estimated=? WHERE id=?", encoded(pp), encoded(g), encoded(tt), year, ds, i.CaptureDate, i.DatePrecision, i.DateEstimated, id)
 		if e != nil {
 			return e
 		}

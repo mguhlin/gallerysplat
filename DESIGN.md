@@ -24,11 +24,16 @@ Edits are new managed files, identified by a hash of their canonical output byte
 
 Standalone galleries require native Save authority and an exclusive new ZIP destination. Exports contain resized metadata-free JPEG copies, titles and captions entered by the user, and local viewer assets. JSON is HTML-escaped before embedding and rendered as text. Album type does not confer access control. Slide timing, auto-start and loop are exported and adjustable in the viewer.
 
-## Planned print exports
+## Capture dates
 
-Status: planned; not part of the current editing/tag/slideshow release.
+Schema 2 retains a canonical capture-date value, explicit precision (unknown/year/month/day/second), estimated flag and provenance. EXIF original capture timestamps keep local camera wall time unless a known offset is available. Video timestamps preserve their offset. Non-original EXIF image times and filename/folder/mtime fallbacks are estimates. Exact-day filters require non-estimated day/second precision and use the recorded calendar day. Year tags and capture dates remain consistent; ordinary classification preserves precise dates. Edited copies inherit capture information.
 
-- Calendar PDF: select images directly or from People, Year and custom tag collections; choose a start/end date and the calendar period to print. Offer page size, orientation, week start, image placement, captions and a print preview. Preserve user-chosen image order with an optional automatic layout. Allow photo-date filtering where dates are actually known.
-- Photo album book PDF: create an ordered collection with a title, cover, captions and configurable one-photo/multi-photo page layouts. Offer paper size, orientation, margins and page numbers, followed by a page-by-page print preview and PDF export.
-- Date accuracy: extend the catalog to retain full capture dates and date precision before implementing day/month range filters. The current Year tag alone cannot provide reliable exact-date filtering. Keep unknown/estimated dates explicit and allow corrections.
-- Delivery: generate PDFs locally with embedded fonts and printable image resolution. Include resolution/crop warnings in the preview, preserve originals, keep source paths and face-analysis records out of PDFs, and use an OS save dialog. Print collections and settings should be reusable without moving media files.
+Migration makes a uniquely named private catalog backup under a reserved SQLite writer transaction before additive schema changes. Legacy rows gain only year precision. A resumable, cancellable metadata refresh reads managed copies, preserves manual/edited dates and leaves original sources untouched. Each completed refresh item is checkpointed; unreadable copies remain retryable.
+
+## Print exports
+
+Calendar and photo-book collections persist bounded JSON settings and ordered media IDs in the catalog (100 collections, 120 photos per collection). They do not move media. Missing references are explicit errors. Titles/captions are user-entered; file names and People labels are never filled in automatically. A calendar spans up to 36 months, with Sunday/Monday weeks and a photo above or beside its dates. Books support optional separate covers and one/two/four-photo pages. Paper size, orientation, margins, fit/crop and page numbers are shared controls.
+
+A single Go page model specifies text baselines using embedded font metrics, image frames and calendar lines. The SVG preview and PDF renderer consume that same geometry. Page navigation waits for normalized photo previews; changed settings invalidate export until another preview succeeds. Crop, effective-resolution and text-overflow warnings accompany the preview. Print text uses the embedded Go fonts; unsupported glyphs are rejected explicitly instead of becoming blank boxes.
+
+Go renders printable JPEG copies locally, normalizes orientation, flattens alpha on white, strips source metadata and embeds fonts in PDFs. The renderer is serialized and bounded to 40-megapixel sources, 4000-pixel working edges, 96 MB of embedded JPEG data and a ten-minute export deadline. Native Save authority supplies an exclusive new destination; renderer JSON never accepts paths. Cancellation removes incomplete output. Source paths, face records and catalog identifiers are absent. Only the generated PDF info-dictionary date entries are masked without changing byte offsets, so maintenance timestamps do not appear in export metadata. Existing PDFs and originals are preserved.

@@ -218,7 +218,7 @@ func (l *Library) registerEdits(ctx context.Context, original Item, outputs []ed
 			return nil, e
 		}
 		created = append(created, path)
-		i := Item{ID: id, Name: safeName(o.name), Path: path, Kind: o.kind, Year: original.Year, DateSource: "edited copy", Size: size, People: original.People, Labels: original.Labels, Suggested: []string{}}
+		i := Item{CaptureInfo: original.CaptureInfo, ID: id, Name: safeName(o.name), Path: path, Kind: o.kind, Year: original.Year, DateSource: "edited copy", Size: size, People: original.People, Labels: original.Labels, Suggested: []string{}}
 		items = append(items, i)
 		newItems = append(newItems, i)
 		reserved[id] = i
@@ -229,7 +229,7 @@ func (l *Library) registerEdits(ctx context.Context, original Item, outputs []ed
 	}
 	defer tx.Rollback()
 	for _, i := range newItems {
-		if _, e = tx.Exec("INSERT INTO media(id,name,path,kind,year,date_source,size,people,suggested,labels) VALUES(?,?,?,?,?,?,?,?,?,?)", i.ID, i.Name, i.Path, i.Kind, i.Year, i.DateSource, i.Size, encoded(i.People), encoded(i.Suggested), encoded(i.Labels)); e != nil {
+		if _, e = tx.Exec("INSERT INTO media(id,name,path,kind,year,date_source,size,people,suggested,labels,capture_date,date_precision,date_estimated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", i.ID, i.Name, i.Path, i.Kind, i.Year, i.DateSource, i.Size, encoded(i.People), encoded(i.Suggested), encoded(i.Labels), i.CaptureDate, i.DatePrecision, i.DateEstimated); e != nil {
 			return nil, e
 		}
 	}
