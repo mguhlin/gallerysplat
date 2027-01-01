@@ -36,6 +36,15 @@ func TestHTTPBoundariesAndMedia(t *testing.T) {
 	opened := ""
 	s.OpenLink = func(url string) error { opened = url; return nil }
 	h := s.Handler()
+	for _, path := range []string{"/api/bootstrap", "/media/unknown/original"} {
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r.Header.Set("Sec-Fetch-Site", "cross-site")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		if rec.Code != http.StatusForbidden || rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("Cross-Origin-Resource-Policy") != "same-origin" {
+			t.Fatalf("cross-site response for %s: %d %v", path, rec.Code, rec.Header())
+		}
+	}
 	call := func(method, path, body, token string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		if token != "" {

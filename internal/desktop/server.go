@@ -143,6 +143,15 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: "+s.MediaOrigin+"; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
+		// The separate loopback video transport has its own origin policy.
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/media/") {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+			if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+				http.Error(w, "origin denied", http.StatusForbidden)
+				return
+			}
+		}
 		if strings.HasPrefix(r.URL.Path, "/background-model/"+library.BackgroundModel+"/") {
 			if r.Method != "GET" && r.Method != "HEAD" {
 				http.Error(w, "method not allowed", 405)
@@ -165,7 +174,6 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {
-			w.Header().Set("Cache-Control", "no-store")
 			if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("X-GallerySplat") != s.token) {
 				http.Error(w, "request not authorized", http.StatusForbidden)
 				return
