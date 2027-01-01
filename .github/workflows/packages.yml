@@ -50,7 +50,11 @@ jobs:
           CGO_ENABLED=0 go build -buildvcs=false -trimpath -tags purego -ldflags "$flags" -o "$bin" ./cmd/gallerysplat
           python scripts/package.py --os "$TARGET" --arch "$ARCH" --binary "$bin"
           python -m zipfile -t "releases/GallerySplat-$TARGET-$ARCH.zip"
-          unzip -q "releases/GallerySplat-$TARGET-$ARCH.zip" -d extracted
+          if [[ "$TARGET" == windows ]]; then
+            python -m zipfile -e "releases/GallerySplat-$TARGET-$ARCH.zip" extracted
+          else
+            unzip -q "releases/GallerySplat-$TARGET-$ARCH.zip" -d extracted
+          fi
       - name: Check extracted app startup in a fresh library
         shell: bash
         run: |
