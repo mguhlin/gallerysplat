@@ -35,7 +35,7 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libwebkitgtk-6.0-4 xvfb xauth openbox wmctrl
+          sudo apt-get install -y libwebkitgtk-6.0-4 xvfb xauth openbox wmctrl dbus-x11 x11-utils
           go test -race -tags purego ./internal/library ./internal/desktop
           go vet -tags purego ./...
       - name: Build native app and package only approved files
@@ -67,10 +67,14 @@ jobs:
           esac
           test -z "$(ls -A data)"
           export APP="$app"
-          cmd=(python -c 'import os,subprocess,tempfile
+          cmd=(python -c 'import os,subprocess,tempfile,time
           linux=os.environ["TARGET"]=="linux"
           if linux:
               wm=subprocess.Popen(["openbox"])
+              for _ in range(60):
+                  if subprocess.run(["wmctrl","-m"],capture_output=True).returncode==0:break
+                  time.sleep(0.2)
+              else:raise SystemExit("No window manager")
           with tempfile.TemporaryDirectory() as d:
               p=subprocess.Popen([os.environ["APP"],"-data",d])
               try:
@@ -79,7 +83,10 @@ jobs:
               except subprocess.TimeoutExpired:
                   if linux:
                       windows=subprocess.check_output(["wmctrl","-l"],text=True)
-                      assert any(row.endswith(" GallerySplat") for row in windows.splitlines()), windows
+                      print(windows)
+                      if not any(row.strip().endswith(" GallerySplat") for row in windows.splitlines()):
+                          subprocess.run(["xwininfo","-root","-tree"])
+                          raise SystemExit("GallerySplat window missing")
                       subprocess.run(["wmctrl","-c","GallerySplat"],check=True)
                       assert p.wait(timeout=30)==0
                       wm.terminate()
@@ -87,7 +94,9 @@ jobs:
                       p.terminate()
                       p.wait(timeout=10)
               assert os.listdir(d), "no temporary library initialized"')
-          if [[ "$TARGET" == linux ]]; then xvfb-run -a "${cmd[@]}"; else "${cmd[@]}"; fi
+          if [[ "$TARGET" == linux ]]; then
+            export GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+            xvfb-run -a dbus-run-session -- "${cmd[@]}"; else "${cmd[@]}"; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: GallerySplat-${{ matrix.os }}-${{ matrix.arch }}
