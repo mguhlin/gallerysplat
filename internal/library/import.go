@@ -62,6 +62,70 @@ func ValidateSource(p string) (string, error) {
 	}
 	return a, nil
 }
+func (l *Library) skipImportFolder(source, rel, name string) bool {
+	return (rel != "." && (strings.HasPrefix(name, ".") || excluded(rel) || strings.EqualFold(name, "gallerysplat") || strings.EqualFold(name, "duplicates") || name == "node_modules")) || strings.EqualFold(filepath.Join(source, rel), l.Dir)
+}
+
+type ImportEstimate struct {
+	Files   int   `json:"files"`
+	Bytes   int64 `json:"bytes"`
+	Partial bool  `json:"partial"`
+}
+
+// EstimateImport counts metadata only. Duplicate detection and previews happen during import.
+func (l *Library) EstimateImport(ctx context.Context) (ImportEstimate, error) {
+	var result ImportEstimate
+	source := l.Setting("source")
+	if source == "" {
+		return result, errors.New("choose a folder first")
+	}
+	source, err := ValidateSource(source)
+	if err != nil {
+		return result, err
+	}
+	if strings.EqualFold(source, l.Dir) || strings.HasPrefix(strings.ToLower(source), strings.ToLower(l.Dir+string(filepath.Separator))) {
+		return result, errors.New("choose a source outside the managed library")
+	}
+	src, err := os.OpenRoot(source)
+	if err != nil {
+		return result, err
+	}
+	defer src.Close()
+	err = fs.WalkDir(src.FS(), ".", func(rel string, d fs.DirEntry, walkErr error) error {
+		if ctx.Err() != nil {
+			result.Partial = true
+			return fs.SkipAll
+		}
+		if walkErr != nil {
+			result.Partial = true
+			return nil
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		if d.IsDir() {
+			if l.skipImportFolder(source, rel, d.Name()) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if Kind(d.Name()) == "" {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			result.Partial = true
+			return nil
+		}
+		if info.Mode().IsRegular() {
+			result.Files++
+			result.Bytes += info.Size()
+		}
+		return nil
+	})
+	return result, err
+}
+
 func helper(name string) string {
 	p, e := exec.LookPath(name)
 	if e != nil {
@@ -264,11 +328,7 @@ func (l *Library) Import(ctx context.Context, source string, report func(Progres
 				return nil
 			}
 			if d.IsDir() {
-				if rel != "." && (strings.HasPrefix(d.Name(), ".") || excluded(rel) || strings.EqualFold(d.Name(), "gallerysplat") || strings.EqualFold(d.Name(), "duplicates") || d.Name() == "node_modules") {
-					return fs.SkipDir
-				}
-				abs := filepath.Join(source, rel)
-				if abs == l.Dir {
+				if l.skipImportFolder(source, rel, d.Name()) {
 					return fs.SkipDir
 				}
 				return nil

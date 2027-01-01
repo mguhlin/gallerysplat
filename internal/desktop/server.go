@@ -552,6 +552,11 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		reply(w, map[string]string{"source": p}, e)
+	case "/api/estimate":
+		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+		defer cancel()
+		estimate, err := l.EstimateImport(ctx)
+		reply(w, estimate, err)
 	case "/api/import":
 		source := l.Setting("source")
 		if source == "" {

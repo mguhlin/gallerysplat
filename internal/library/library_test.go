@@ -418,3 +418,36 @@ func TestChangedLocalHintsRefreshUnchangedMediaWithoutCopying(t *testing.T) {
 		t.Fatal("new hints not applied on repeat scan", again.Suggested)
 	}
 }
+
+func TestEstimateImport(t *testing.T) {
+	dir := t.TempDir()
+	l, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	if _, err := l.EstimateImport(context.Background()); err == nil {
+		t.Fatal("expected missing folder error")
+	}
+	for _, name := range []string{"one.jpg", "two.mp4", "omit.txt", ".hidden/three.jpg", "duplicates/four.jpg"} {
+		p := filepath.Join(dir, name)
+		if err = os.MkdirAll(filepath.Dir(p), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(p, []byte("test"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = l.SetSetting("source", dir); err != nil {
+		t.Fatal(err)
+	}
+	result, err := l.EstimateImport(context.Background())
+	if err != nil || result.Files != 2 || result.Bytes != 8 || result.Partial {
+		t.Fatalf("estimate %+v: %v", result, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if result, err = l.EstimateImport(ctx); err != nil || !result.Partial {
+		t.Fatalf("cancelled estimate %+v: %v", result, err)
+	}
+}

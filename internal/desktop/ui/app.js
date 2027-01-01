@@ -20,6 +20,7 @@ function isPreview(){return !browseAll&&!Object.values(filter).some(Boolean)}
 function canRefreshPreview(){return !document.querySelector('dialog[open]')&&isPreview()&&!selected.size&&!$('viewer').open&&!$('settings').open&&!progress.running&&!document.hidden&&!$('gallery').contains(document.activeElement)&&!$('gallery').matches(':hover')}
 function previewLimit(){const columns=getComputedStyle($('gallery')).gridTemplateColumns.trim().split(/\s+/).length;return Math.min(24,Math.max(1,columns)*3)}
 function renderProgress(){renderFaceProgress();$('stopPrint').hidden=!progress.running;$('operation').hidden=!progress.running;$('progressText').textContent=progress.kind==='dates'?`${progress.scanned} of ${progress.total} capture dates · ${progress.errors||0} unreadable`:progress.kind==='faces'?`${progress.scanned} of ${progress.total} memories · ${progress.faces} faces · ${progress.groups} groups`:progress.scanned?`${progress.imported} imported, ${progress.duplicates} duplicates, ${progress.skipped} already imported · ${progress.current||''}`:(progress.message||'Working…');$('importButton').disabled=!!progress.running||!stats.source;
+ $('estimateSize').disabled=!!progress.running||!stats.source||!!estimateRequest;
  if($('firstImport')){
    $('firstImport').disabled=!!progress.running;
    $('firstImport').textContent=stats.source?'Review & import…':'Choose a folder…';
@@ -56,8 +57,36 @@ async function openViewer(id){viewing=await api('item?id='+id);$('viewerTitle').
 function videoURL(id,variant){return (mediaBase||'/media/')+id+'/'+variant}
 function showVideo(src){stopMedia();const v=node('video');v.controls=true;v.preload='metadata';v.src=src;v.onerror=()=>{const p=node('p','','This video codec is unavailable on this system. Create a compatible preview with FFmpeg; the original stays intact.');$('viewerMedia').replaceChildren(p)};$('viewerMedia').append(v)}
 async function step(n){const idx=page.findIndex(i=>i.id===viewing?.id);if(idx+n>=0&&idx+n<page.length)await openViewer(page[idx+n].id)}
+let estimateRequest;
+function clearEstimate(){
+ estimateRequest?.abort();estimateRequest=null;
+ $('estimateResult').textContent='';
+ $('estimateSize').disabled=!!progress.running||!stats.source;
+}
+$('settings').addEventListener('close',clearEstimate);
+$('estimateSize').onclick=()=>run(async()=>{
+ const controller=new AbortController();
+ estimateRequest=controller;
+ $('estimateSize').disabled=true;
+ $('estimateResult').textContent='Counting file sizes…';
+ try{
+   const result=await api('estimate',{},controller.signal);
+   if(controller.signal.aborted)return;
+   const bytes=result.bytes.toLocaleString();
+   const size=result.bytes<1000000?bytes+' bytes':Math.ceil(result.bytes/1000000).toLocaleString()+' MB';
+   $('estimateResult').textContent=(result.partial?'Partial count. ':'')+result.files.toLocaleString()+' media files · '+size+' before removing duplicates. Allow extra room for previews.';
+ }catch(error){
+   if(!controller.signal.aborted)$('estimateResult').textContent='Could not estimate space. '+error.message;
+ }finally{
+   if(estimateRequest===controller){
+     estimateRequest=null;
+     $('estimateSize').disabled=!!progress.running||!stats.source;
+   }
+ }
+});
 $('all').onclick=()=>run(()=>setFilter({}));$('review').onclick=()=>run(()=>setFilter({review:'unclassified'}));$('settingsButton').onclick=()=>{$('settingsStatus').hidden=true;$('settings').showModal()};$('pickSource').onclick=()=>run(async()=>{const picked=await api('pick',{});
  if(!picked.source){$('pickSource').focus();return}
+ clearEstimate();
  await state();
  if($('settings').open){
    notice('From '+stats.source+' to '+stats.data+'. Choose Scan & import when ready.');
