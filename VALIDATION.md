@@ -1,3 +1,11 @@
+# GallerySplat 0.4.1-preview
+
+The first import now offers a folder picker and an optional space estimate. The estimate uses file metadata, before deduplication or generating previews. The app identifies partial counts. Only Scan & import starts copying.
+
+The release workflow builds each target on its own operating system, packages an empty library and checks startup with an isolated temporary folder. Linux runs the Go race tests. Full device testing of file dialogs, codecs, editing and printing is still pending. Packages have no publisher signature or notarization.
+
+## Previous release
+
 # GallerySplat 0.4.0-preview validation
 
 This release adds capture dates with explicit precision, reusable print collections, calendar PDFs and photo-book PDFs. People/custom/Year tag behavior remains covered by regression checks. Source builds and portable archives contain no family data. Each portable ZIP has an explicit empty data folder, and only approved executable/instruction/license entries. Release hashes are in `qa/release-manifest.json` and `releases/SHA256SUMS.txt`.

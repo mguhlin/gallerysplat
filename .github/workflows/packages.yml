@@ -1,0 +1,82 @@
+name: GallerySplat desktop packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cmd/**', 'internal/**', 'go.mod', 'go.sum', 'scripts/package.py', '.github/workflows/packages.yml']
+permissions:
+  contents: read
+jobs:
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, os: linux, arch: amd64}
+          - {runner: windows-latest, os: windows, arch: amd64}
+          - {runner: macos-15-intel, os: darwin, arch: amd64}
+          - {runner: macos-26, os: darwin, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      TARGET: ${{ matrix.os }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.5'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Test library and install Linux runtime
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libwebkitgtk-6.0-4 xvfb xauth
+          go test -race -tags purego ./internal/library ./internal/desktop
+          go vet -tags purego ./...
+      - name: Build native app and package only approved files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(go env GOOS)" = "$TARGET"
+          test "$(go env GOARCH)" = "$ARCH"
+          bin=GallerySplat
+          flags="-s -w"
+          if [[ "$TARGET" == windows ]]; then bin=GallerySplat.exe; flags="$flags -H=windowsgui"; fi
+          CGO_ENABLED=0 go build -buildvcs=false -trimpath -tags purego -ldflags "$flags" -o "$bin" ./cmd/gallerysplat
+          python scripts/package.py --os "$TARGET" --arch "$ARCH" --binary "$bin"
+          python -m zipfile -t "releases/GallerySplat-$TARGET-$ARCH.zip"
+          unzip -q "releases/GallerySplat-$TARGET-$ARCH.zip" -d extracted
+      - name: Check extracted app startup in a fresh library
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "extracted/GallerySplat-$TARGET-$ARCH"
+          case "$TARGET" in
+            linux) app=./GallerySplat ;;
+            darwin) app=./GallerySplat.app/Contents/MacOS/GallerySplat ;;
+            windows) app=./GallerySplat.exe ;;
+          esac
+          test -z "$(ls -A data)"
+          export APP="$app"
+          cmd=(python -c 'import os,subprocess,tempfile
+          with tempfile.TemporaryDirectory() as d:
+              p=subprocess.Popen([os.environ["APP"],"-data",d])
+              try:
+                  p.wait(timeout=10)
+                  raise SystemExit(f"App exited early: {p.returncode}")
+              except subprocess.TimeoutExpired:
+                  p.terminate()
+                  p.wait(timeout=10)
+              assert os.listdir(d), "no temporary library initialized"')
+          if [[ "$TARGET" == linux ]]; then xvfb-run -a "${cmd[@]}"; else "${cmd[@]}"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GallerySplat-${{ matrix.os }}-${{ matrix.arch }}
+          path: releases/*.zip
+          if-no-files-found: error
+          retention-days: 14
