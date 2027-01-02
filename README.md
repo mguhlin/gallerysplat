@@ -2,7 +2,7 @@
 
 **Your memories, together.** A local photo and video gallery for Linux, Windows and macOS.
 
-[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.4.0-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.4.0-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
+[Website](https://mguhlin.github.io/gallerysplat/) · [Download 0.4.1-preview](https://github.com/mguhlin/gallerysplat/releases/tag/v0.4.1-preview) · [User guide](https://mguhlin.github.io/gallerysplat/guide.html)
 
 ![GallerySplat album artwork](docs/gallerysplat-cover.png)
 
@@ -35,8 +35,8 @@ Organize primarily with **People**, **Year** and **custom tags**. Add or remove 
 ## Get started
 
 1. Download the ZIP for your operating system and extract it into a writable folder.
-2. Open GallerySplat, then **Settings & import → Choose folder**.
-3. Select your photo/video folder and choose **Scan & import**.
+2. Select **Choose a folder** in the empty library, or use **Settings & import** in an existing library.
+3. Review both paths and choose **Estimate space**. Allow extra space for previews. Choose **Scan & import** to copy your media.
 4. Browse years, people or the album preview. Select a memory to edit its details, or open it to view the photo or video.
 
 When you add media to your source folder, run **Scan & import** again. New unique files are copied to `data/media/`; unchanged files are skipped. Existing people, labels and corrections are preserved. You can also choose another source folder to add more media to the same gallery.
@@ -117,7 +117,7 @@ Video playback depends on system codecs. Install FFmpeg locally for additional t
 
 JPEG, PNG, GIF, WebP, TIFF, BMP and common video containers are indexed. HEIC/AVIF and legacy previews depend on the OS and optional FFmpeg support. ZIP/7z and encrypted files are not expanded. Years use capture metadata when available, followed by filenames, dated folders and modification time. Estimated years are shown in details and can be corrected.
 
-This is an unsigned preview. Linux launch and core workflows have been checked; Windows and macOS packages are cross-built and still need native qualification. Follow your operating system's security policies. [Checks and limitations](VALIDATION.md).
+This is an unsigned preview. Extracted packages passed startup checks on Linux, Windows and both Mac architectures. File dialogs, printing, editing and codecs still need full device testing. Follow your operating system's security policies. [Checks and limitations](VALIDATION.md).
 
 <details>
 <summary>Build from source</summary>
