@@ -55,6 +55,20 @@ jobs:
           else
             unzip -q "releases/GallerySplat-$TARGET-$ARCH.zip" -d extracted
           fi
+      - name: Provide WebKit sandbox support for this runner copy only
+        if: matrix.os == 'linux'
+        run: |
+          # WebKitGTK needs a user namespace to isolate its content processes.
+          # Limit this permission to the exact test executable on this disposable VM.
+          exe="$(realpath extracted/GallerySplat-linux-amd64/GallerySplat)"
+          cat > "$RUNNER_TEMP/gallerysplat-test.profile" <<EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile gallerysplat-test "$exe" flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser -a "$RUNNER_TEMP/gallerysplat-test.profile"
       - name: Check extracted app startup in a fresh library
         shell: bash
         run: |
@@ -97,6 +111,12 @@ jobs:
           if [[ "$TARGET" == linux ]]; then
             export GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
             xvfb-run -a dbus-run-session -- "${cmd[@]}"; else "${cmd[@]}"; fi
+      - name: Remove runner test profile
+        if: always() && matrix.os == 'linux'
+        run: |
+          if test -f "$RUNNER_TEMP/gallerysplat-test.profile"; then
+            sudo apparmor_parser -R "$RUNNER_TEMP/gallerysplat-test.profile"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: GallerySplat-${{ matrix.os }}-${{ matrix.arch }}
